@@ -1,4 +1,4 @@
 ﻿using BenchmarkDotNet.Running;
 using Benchmarks.Colour;
 
-BenchmarkRunner.Run<MaxCLutCtor>();
+BenchmarkRunner.Run<RoundTrip>();

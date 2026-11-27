@@ -1,4 +1,3 @@
-#pragma warning disable CS8618
 namespace Benchmarks.Colour;
 
 using System.Collections.Concurrent;
@@ -15,11 +14,11 @@ public class MaxCLutCtor {
     [Params(5, 6, 7, 8, 9)] public int Cost;
 
     [Params("CIELCh(ab)", "CIELCh(uv)", "JzCzhz", "OkLCh", "OkLCh+", "sUCS")]
-    public string SpaceName;
+    public string SpaceName = null!;
 
     double _maxL, _maxC;
     int _nl, _nh, _bisect;
-    Func<Tri, Tri> _toXyz;
+    Func<Tri, Tri> _toXyz = null!;
 
     [GlobalSetup]
     public void Setup() {

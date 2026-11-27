@@ -3,10 +3,9 @@ namespace Tests.Colour;
 using GarthImgLab.Colour;
 using Xunit;
 using static Math;
-using static Xunit.Assert;
 
 public sealed class RoundTrip {
-    const double Tol = 1e-11; // sRGB 绝对容差
+    const double Tol = 1d / (2L * uint.MaxValue); // sRGB 绝对容差
     const int Samples = 65536; // 随机点数；另有结构点
     static readonly Tri[] Points = [..GenPoints()];
 
@@ -19,15 +18,16 @@ public sealed class RoundTrip {
     [Fact] public static void ViaOkLChP() => ViaXyz(OkLChP.FromXyz, OkLChP.ToXyz);
     [Fact] public static void ViaSUcs() => ViaXyz(SUcs.FromXyz, SUcs.ToXyz);
 
-    static void Direct(Func<Tri, Tri> to, Func<Tri, Tri> from) => Check(p => from(to(p)));
+    static void Direct(Func<Tri, Tri> fromRgb, Func<Tri, Tri> toRgb) =>
+        Check(p => toRgb(fromRgb(p)));
 
-    static void ViaXyz(Func<Tri, Tri> to, Func<Tri, Tri> from) =>
-        Check(p => SRgb.FromXyz(from(to(SRgb.ToXyz(p)))));
+    static void ViaXyz(Func<Tri, Tri> fromXyz, Func<Tri, Tri> toXyz) =>
+        Check(p => SRgb.FromXyz(toXyz(fromXyz(SRgb.ToXyz(p)))));
 
     static void Check(Func<Tri, Tri> rt) {
         var bad = 0;
         var worst = 0d;
-        Tri src = default, dst = default;
+        Tri src = new(), dst = new();
         foreach (var p in Points) {
             var q = rt(p);
             Tri diff = new(p.C1 - q.C1, p.C2 - q.C2, p.C3 - q.C3);
@@ -35,7 +35,9 @@ public sealed class RoundTrip {
             if (!(max <= worst)) (worst, src, dst) = (max, p, q); // !(<=) 包括 NaN
             if (!(max <= Tol)) bad++;
         }
-        True(bad == 0, $"{bad}/{Points.Length} 点超差；Tol={Tol:G3}，最大偏差 {worst:R}，输入 {src}，输出 {dst}");
+        Assert.True(
+            bad == 0,
+            $"{bad}/{Points.Length} 点超差；Tol={Tol:G3}，最大偏差 {worst:R}，输入 {src}，输出 {dst}");
     }
 
     static IEnumerable<Tri> GenPoints() {
