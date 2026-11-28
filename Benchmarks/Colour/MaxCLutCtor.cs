@@ -1,17 +1,18 @@
 namespace Benchmarks.Colour;
 
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using BenchmarkDotNet.Attributes;
 using GarthImgLab.Colour;
 
 [MemoryDiagnoser]
 public class MaxCLutCtor {
-    static readonly Tri W = SRgb.ToXyz(new(1, 1, 1)),
-        R = SRgb.ToXyz(new(1, 0, 0)),
-        B = SRgb.ToXyz(new(0, 0, 1)),
-        M = SRgb.ToXyz(new(1, 0, 1));
+    readonly Tri _w = SRgb.ToXyz(new(1, 1, 1)),
+        _r = SRgb.ToXyz(new(1, 0, 0)),
+        _b = SRgb.ToXyz(new(0, 0, 1)),
+        _m = SRgb.ToXyz(new(1, 0, 1));
 
-    [Params(5, 6, 7, 8, 9)] public int Cost;
+    [Params(6, 7, 8, 9, 10)] public int Cost;
 
     [Params("CIELCh(ab)", "CIELCh(uv)", "JzCzhz", "OkLCh", "OkLCh+", "sUCS")]
     public string SpaceName = null!;
@@ -27,17 +28,18 @@ public class MaxCLutCtor {
         _bisect = 2 * Cost;
         (_maxL, _maxC, _toXyz) = SpaceName switch {
             "CIELCh(ab)" =>
-                (CieLChab.FromXyz(W).C1, CieLChab.FromXyz(B).C2, (Func<Tri, Tri>)CieLChab.ToXyz),
-            "CIELCh(uv)" => (CieLChuv.FromXyz(W).C1, CieLChuv.FromXyz(R).C2, CieLChuv.ToXyz),
-            "JzCzhz" => (JzCzhz.FromXyz(W).C1, JzCzhz.FromXyz(B).C2, JzCzhz.ToXyz),
-            "OkLCh" => (OkLCh.FromXyz(W).C1, OkLCh.FromXyz(M).C2, OkLCh.ToXyz),
-            "OkLCh+" => (OkLChP.FromXyz(W).C1, OkLChP.FromXyz(M).C2, OkLChP.ToXyz),
-            _ => (SUcs.FromXyz(W).C1, SUcs.FromXyz(R).C2, SUcs.ToXyz)
+                (CieLChab.FromXyz(_w).C1, CieLChab.FromXyz(_b).C2, (Func<Tri, Tri>)CieLChab.ToXyz),
+            "CIELCh(uv)" => (CieLChuv.FromXyz(_w).C1, CieLChuv.FromXyz(_r).C2, CieLChuv.ToXyz),
+            "JzCzhz" => (JzCzhz.FromXyz(_w).C1, JzCzhz.FromXyz(_b).C2, JzCzhz.ToXyz),
+            "OkLCh" => (OkLCh.FromXyz(_w).C1, OkLCh.FromXyz(_m).C2, OkLCh.ToXyz),
+            "OkLCh+" => (OkLChP.FromXyz(_w).C1, OkLChP.FromXyz(_m).C2, OkLChP.ToXyz),
+            "sUCS" => (SUcs.FromXyz(_w).C1, SUcs.FromXyz(_r).C2, SUcs.ToXyz),
+            _ => throw new UnreachableException()
         };
     }
 
     [Benchmark(Baseline = true)]
-    public float[] NoPara() {
+    public float[] Ser() {
         var lut = new float[_nl * _nh];
         var lStep = _maxL / (_nl - 1);
         for (var i = 1; i < _nl - 1; i++) { // 黑点与白点色度为 0
@@ -49,7 +51,7 @@ public class MaxCLutCtor {
     }
 
     [Benchmark]
-    public float[] ParaFor() {
+    public float[] ParElm() {
         var lut = new float[_nl * _nh];
         var lStep = _maxL / (_nl - 1);
         Parallel.For(
@@ -64,7 +66,7 @@ public class MaxCLutCtor {
     }
 
     [Benchmark]
-    public float[] Partition() {
+    public float[] ParRng() {
         var lut = new float[_nl * _nh];
         var lStep = _maxL / (_nl - 1);
         Parallel.ForEach(
