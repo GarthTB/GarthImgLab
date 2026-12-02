@@ -2,6 +2,5 @@
 using Benchmarks.Colour;
 using Benchmarks.Models;
 
-BenchmarkRunner.Run<MaxCLutCtor>();
-BenchmarkRunner.Run<RoundTrip>();
-BenchmarkRunner.Run<ImgApplyCoarse>();
+BenchmarkRunner.Run<MaxCLutCtorPar>();
+BenchmarkRunner.Run<ImgApplyPar>();
