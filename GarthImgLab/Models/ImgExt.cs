@@ -1,15 +1,17 @@
 namespace GarthImgLab.Models;
 
+using System.Collections.Concurrent;
 using Colour;
 using ImageMagick;
+using static Math;
 
 static class ImgExt {
     extension(Img img) {
         public void ToThumb(int maxPx, CT ct) {
             var w = img.Width;
-            var scale = Math.Sqrt((f64)maxPx / (w * img.Height));
+            var scale = Sqrt(maxPx / ((f64)w * img.Height));
 
-            var tgtW = (uint)Math.Round(scale * w);
+            var tgtW = (uint)Round(scale * w);
             if (tgtW >= w) return;
 
             ct.ThrowIfCancellationRequested();
@@ -17,43 +19,33 @@ static class ImgExt {
         }
 
         public unsafe void Apply(Func<Tri, Tri> f, CT ct) {
-            if (img.ColorSpace != ColorSpace.sRGB) throw new InvalidOperationException("不支持此色空间");
+            if (img.ColorSpace != ColorSpace.sRGB)
+                throw new InvalidOperationException("不支持此色空间；应为 sRGB");
 
-            uint w = img.Width, h = img.Height;
-            var ch = (int)img.ChannelCount;
-            f64 max = Quantum.Max, norm = 1d / max;
+            long w = img.Width, h = img.Height, ch = img.ChannelCount;
+            f64 max = Quantum.Max, norm = 1 / max;
 
             ct.ThrowIfCancellationRequested();
-            using var pixels = img.GetPixelsUnsafe();
-            var ptr = (ushort*)pixels.GetAreaPointer(0, 0, w, h);
+            using var px = img.GetPixelsUnsafe();
+            var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
 
-            if (w * h < 65536 || h < 64) {
-                var end = w * h * ch;
-                for (var i = 0; i < end; i += ch) {
-                    if ((i & 1023) == 0) ct.ThrowIfCancellationRequested();
-                    Tri rgb = new(ptr[i] * norm, ptr[i + 1] * norm, ptr[i + 2] * norm);
-                    var (r, g, b) = f(rgb);
-                    ptr[i] = (ushort)(r * max + .5);
-                    ptr[i + 1] = (ushort)(g * max + .5);
-                    ptr[i + 2] = (ushort)(b * max + .5);
-                }
-                return;
-            }
-
-            Parallel.For(
-                0,
-                h,
+            Parallel.ForEach(
+                Partitioner.Create(0, w * h),
                 new() { CancellationToken = ct },
-                row => {
-                    ct.ThrowIfCancellationRequested();
-                    var p = ptr + row * w * ch;
-                    var end = p + w * ch;
-                    for (; p < end; p += ch) {
-                        Tri rgb = new(p[0] * norm, p[1] * norm, p[2] * norm);
-                        var (r, g, b) = f(rgb);
-                        p[0] = (ushort)(r * max + .5);
-                        p[1] = (ushort)(g * max + .5);
-                        p[2] = (ushort)(b * max + .5);
+                rng => {
+                    var (lo, hi) = rng;
+                    var i = lo * ch;
+                    var iEnd = hi * ch;
+                    for (; i < iEnd; i += ch) {
+                        var r0 = ptr[i] * norm;
+                        var g0 = ptr[i + 1] * norm;
+                        var b0 = ptr[i + 2] * norm;
+
+                        var (r1, g1, b1) = f(new(r0, g0, b0));
+
+                        ptr[i] = (u16)Round(r1 * max);
+                        ptr[i + 1] = (u16)Round(g1 * max);
+                        ptr[i + 2] = (u16)Round(b1 * max);
                     }
                 });
         }

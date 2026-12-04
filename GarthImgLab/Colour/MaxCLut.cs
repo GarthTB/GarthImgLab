@@ -1,5 +1,7 @@
 namespace GarthImgLab.Colour;
 
+using System.Collections.Concurrent;
+
 sealed class MaxCLut {
     const int Nl = 257, Nh = 1024, Iters = 16;
     const f64 HStep = 360d / Nh;
@@ -11,12 +13,13 @@ sealed class MaxCLut {
         var lStep = maxL / (Nl - 1);
         var lut = new f32[Nl * Nh];
 
-        Parallel.For(
-            Nh, // 纯黑纯白色度为 0
-            Nh * (Nl - 1),
-            i => {
-                var (x, y) = Math.DivRem(i, Nh);
-                lut[i] = (f32)Bisect(x * lStep, y * HStep, maxC, toXyz);
+        Parallel.ForEach(
+            Partitioner.Create(Nh, (Nl - 1) * Nh), // 纯黑纯白色度为 0
+            rng => {
+                for (var (i, end) = rng; i < end; i++) {
+                    var (x, y) = Math.DivRem(i, Nh);
+                    lut[i] = (f32)Bisect(x * lStep, y * HStep, maxC, toXyz);
+                }
             });
 
         _lut = lut;
@@ -44,17 +47,20 @@ sealed class MaxCLut {
             var t = x - i;
 
             var y = h * (Nh / 360d);
-            var j = (int)y; // 360 出现
+            var j = (int)y; // 360 出现；j=Nh
             var u = y - j;
-
             j &= Nh - 1; // 360 -> 0
             var j1 = (j + 1) & (Nh - 1);
 
             var k = i * Nh;
-            var v0 = _lut[k + j] + (_lut[k + j1] - _lut[k + j]) * u;
+            var v00 = _lut[k + j];
+            var v01 = _lut[k + j1];
             k += Nh;
-            var v1 = _lut[k + j] + (_lut[k + j1] - _lut[k + j]) * u;
+            var v10 = _lut[k + j];
+            var v11 = _lut[k + j1];
 
+            var v0 = v00 + (v01 - v00) * u;
+            var v1 = v10 + (v11 - v10) * u;
             return v0 + (v1 - v0) * t;
         }
     }
