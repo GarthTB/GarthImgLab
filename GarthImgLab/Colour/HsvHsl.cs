@@ -24,8 +24,8 @@ static class Hsl {
         var min = rgb.Min;
         var max = rgb.Max;
         var c = max - min;
-        var l = .5 * (max + min);
-        if (c == 0) return new(0, 0, l);
+        var l = .5 * (max + min); // 0 出现
+        if (c == 0 || l is 0 or 1) return new(0, 0, l);
 
         var h = Hue.FromRgb(rgb, max, c);
         var s = c / (1 - Math.Abs(2 * l - 1));
