@@ -2,9 +2,6 @@ namespace GarthImgLab.Colour;
 
 /// <summary> IEC 61966-2-1:1999 </summary>
 static class SRgb {
-    public static bool Contains(Tri xyz) =>
-        LinSRgb.FromXyz(xyz) is (>= 0 and <= 1, >= 0 and <= 1, >= 0 and <= 1);
-
     public static Tri FromXyz(Tri xyz) => LinSRgb.FromXyz(xyz).Apply(EncodeClamp);
     public static Tri ToXyz(Tri rgb) => LinSRgb.ToXyz(rgb.Apply(Decode));
 
@@ -22,8 +19,11 @@ static class SRgb {
 }
 
 /// <summary> IEC 61966-2-1:1999 </summary>
-file static class LinSRgb {
+static class LinSRgb {
     static readonly Mat LinRgbToXyz = CreateMat(), XyzToLinRgb = LinRgbToXyz.Inverse();
+
+    public static bool Contains(Tri xyz) =>
+        FromXyz(xyz) is (>= 0 and <= 1, >= 0 and <= 1, >= 0 and <= 1);
 
     public static Tri FromXyz(Tri xyz) => XyzToLinRgb * xyz;
     public static Tri ToXyz(Tri rgb) => LinRgbToXyz * rgb;

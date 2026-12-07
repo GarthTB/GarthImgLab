@@ -1,4 +1,4 @@
 ﻿using BenchmarkDotNet.Running;
-using Benchmarks.Models;
+using Benchmarks.Colour;
 
-BenchmarkRunner.Run<ImgApplyMock>();
+BenchmarkRunner.Run<MaxCLutCtorMock>();

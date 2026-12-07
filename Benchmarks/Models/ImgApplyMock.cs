@@ -8,7 +8,7 @@ using u16 = ushort;
 
 [MemoryDiagnoser, ReturnValueValidator, ThreadingDiagnoser]
 public class ImgApplyMock {
-    const double Max = 65535, Norm = 1 / Max;
+    const f64 Max = 65535, Norm = 1 / Max;
     readonly Random _rand = new(42);
     [Params(3, 4)] public int Ch;
     [Params(64, 256, 1024, 4096)] public int H;

@@ -6,7 +6,7 @@ using BenchmarkDotNet.Attributes;
 using GarthImgLab.Colour;
 
 [MemoryDiagnoser, ReturnValueValidator, ThreadingDiagnoser]
-public class MaxCLutCtorCost {
+public class MaxCLutCtorSer {
     readonly Tri _w = SRgb.ToXyz(new(1, 1, 1)),
         _r = SRgb.ToXyz(new(1, 0, 0)),
         _b = SRgb.ToXyz(new(0, 0, 1)),
@@ -17,7 +17,7 @@ public class MaxCLutCtorCost {
     [Params("CIELCh(ab)", "CIELCh(uv)", "JzCzhz", "OkLCh", "OkLCh+", "sUCS")]
     public string SpaceName = null!;
 
-    double _maxL, _maxC;
+    f64 _maxL, _maxC;
     int _nl, _nh, _iters;
     Func<Tri, Tri> _toXyz = null!;
 
@@ -39,12 +39,12 @@ public class MaxCLutCtorCost {
     }
 
     [Benchmark(Baseline = true)]
-    public float[] SerElm() {
+    public f32[] SerElm() {
         int nl = _nl, nh = _nh, iters = _iters; // 缓存
         var maxC = _maxC;
         var toXyz = _toXyz;
 
-        var lut = new float[nl * nh];
+        var lut = new f32[nl * nh];
         var lStep = _maxL / (nl - 1);
         var hStep = 360d / nh;
         for (var (idx, end) = (nh, nh * (nl - 1)); idx < end; idx++) { // 纯黑纯白色度为 0
@@ -56,12 +56,12 @@ public class MaxCLutCtorCost {
     }
 
     [Benchmark]
-    public float[] SerRow() {
+    public f32[] SerRow() {
         int nl = _nl, nh = _nh, iters = _iters; // 缓存
         var maxC = _maxC;
         var toXyz = _toXyz;
 
-        var lut = new float[nl * nh];
+        var lut = new f32[nl * nh];
         var lStep = _maxL / (nl - 1);
         var hStep = 360d / nh;
         for (var i = 1; i < nl - 1; i++) { // 纯黑纯白色度为 0
@@ -74,12 +74,12 @@ public class MaxCLutCtorCost {
     }
 
     [Benchmark]
-    public float[] ParElm() {
+    public f32[] ParElm() {
         int nl = _nl, nh = _nh, iters = _iters; // 缓存
         var maxC = _maxC;
         var toXyz = _toXyz;
 
-        var lut = new float[nl * nh];
+        var lut = new f32[nl * nh];
         var lStep = _maxL / (nl - 1);
         var hStep = 360d / nh;
         Parallel.For(
@@ -94,12 +94,12 @@ public class MaxCLutCtorCost {
     }
 
     [Benchmark]
-    public float[] ParRow() {
+    public f32[] ParRow() {
         int nl = _nl, nh = _nh, iters = _iters; // 缓存
         var maxC = _maxC;
         var toXyz = _toXyz;
 
-        var lut = new float[nl * nh];
+        var lut = new f32[nl * nh];
         var lStep = _maxL / (nl - 1);
         var hStep = 360d / nh;
         Parallel.For(
@@ -116,12 +116,12 @@ public class MaxCLutCtorCost {
     }
 
     [Benchmark]
-    public float[] ParElmRng() {
+    public f32[] ParElmRng() {
         int nl = _nl, nh = _nh, iters = _iters; // 缓存
         var maxC = _maxC;
         var toXyz = _toXyz;
 
-        var lut = new float[nl * nh];
+        var lut = new f32[nl * nh];
         var lStep = _maxL / (nl - 1);
         var hStep = 360d / nh;
         Parallel.ForEach(
@@ -137,12 +137,12 @@ public class MaxCLutCtorCost {
     }
 
     [Benchmark]
-    public float[] ParRowRng() {
+    public f32[] ParRowRng() {
         int nl = _nl, nh = _nh, iters = _iters; // 缓存
         var maxC = _maxC;
         var toXyz = _toXyz;
 
-        var lut = new float[nl * nh];
+        var lut = new f32[nl * nh];
         var lStep = _maxL / (nl - 1);
         var hStep = 360d / nh;
         Parallel.ForEach(
@@ -159,15 +159,15 @@ public class MaxCLutCtorCost {
         return lut;
     }
 
-    static float Bisect(double l, double h, double maxC, int iters, Func<Tri, Tri> toXyz) {
-        double lo = 0, hi = maxC;
+    static f32 Bisect(f64 l, f64 h, f64 maxC, int iters, Func<Tri, Tri> toXyz) {
+        f64 lo = 0, hi = maxC;
         for (var i = 0; i < iters; i++) {
             var c = .5 * (lo + hi);
-            if (SRgb.Contains(toXyz(new(l, c, h))))
+            if (LinSRgb.Contains(toXyz(new(l, c, h))))
                 lo = c;
             else
                 hi = c;
         }
-        return (float)lo; // 略低估
+        return (f32)lo; // 略低估
     }
 }

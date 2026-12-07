@@ -29,18 +29,18 @@ sealed class MaxCLut {
             f64 lo = 0, hi = maxC;
             for (var i = 0; i < Iters; i++) {
                 var c = .5 * (lo + hi);
-                if (SRgb.Contains(toXyz(new(l, c, h))))
+                if (LinSRgb.Contains(toXyz(new(l, c, h))))
                     lo = c;
                 else
                     hi = c;
             }
-            return lo; // 略低估
+            return .5 * (lo + hi);
         }
     }
 
     public f64 this[f64 l, f64 h] {
         get {
-            if (l <= 0 || l >= _maxL) return 0;
+            if (l <= 0 || _maxL <= l) return 0;
 
             var x = l / _maxL * (Nl - 1);
             var i = (int)x;

@@ -2,12 +2,12 @@
 #:project ../GarthImgLab/GarthImgLab.csproj
 
 /* 结果
-CIELCh(ab)  RGB=(   0,   0,1024)  C=133.80758240174484
-CIELCh(uv)  RGB=(1024,   0,   0)  C=179.0415038066068
-JzCzhz      RGB=(   0,   0,1024)  C=0.1901807500611325
-OkLCh       RGB=(1024,   0,1024)  C=0.32249292672617635
-OkLCh+      RGB=(1024,   0,1024)  C=0.488504016253527
-sUCS        RGB=(1024,   0,   0)  C=55.66852557351276
+CIELCh(ab)  RGB = (   0,    0, 1024)  C = 133.80758240174484
+CIELCh(uv)  RGB = (1024,    0,    0)  C = 179.0415038066068
+JzCzhz      RGB = (   0,    0, 1024)  C = 0.1901807500611325
+OkLCh       RGB = (1024,    0, 1024)  C = 0.32249292672617635
+OkLCh+      RGB = (1024,    0, 1024)  C = 0.488504016253527
+sUCS        RGB = (1024,    0,    0)  C = 55.66852557351276
 */
 
 using GarthImgLab.Colour;
@@ -67,4 +67,4 @@ static void Take(ref MaxTup tup, double c, int r, int g, int b) {
 }
 
 static void Print(string name, MaxTup tup) =>
-    Console.WriteLine($"{name,-10}  RGB=({tup.R,4},{tup.G,4},{tup.B,4})  C={tup.C:R}");
+    Console.WriteLine($"{name,-10}  RGB = ({tup.R,4}, {tup.G,4}, {tup.B,4})  C = {tup.C}");

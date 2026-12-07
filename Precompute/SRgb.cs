@@ -18,5 +18,5 @@ for (var i = 0; i < 32; i++) {
 var q = t * t * t * t;
 var l = q * q * q;
 var s = slope * l;
-Console.WriteLine($"L = {l:R}");
-Console.WriteLine($"S = {s:R}");
+Console.WriteLine($"L = {l}");
+Console.WriteLine($"S = {s}");

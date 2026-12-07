@@ -3,51 +3,59 @@ namespace Tests.Colour;
 using GarthImgLab.Colour;
 using Xunit;
 
-public sealed class SRgbRoundTrip {
-    const double Tol = 1e-11; // sRGB 分量容差
+public static class SRgbRoundTrip {
+    const f64 Tol = 1e-11; // sRGB 分量容差
+    static readonly Random Rand = new(42);
 
-    [Fact] public void ViaHsv() => Direct(Hsv.FromSrgb, Hsv.ToSrgb);
-    [Fact] public void ViaHsl() => Direct(Hsl.FromSrgb, Hsl.ToSrgb);
-    [Fact] public void ViaCieLChab() => ViaXyz(CieLChab.FromXyz, CieLChab.ToXyz);
-    [Fact] public void ViaCieLChuv() => ViaXyz(CieLChuv.FromXyz, CieLChuv.ToXyz);
-    [Fact] public void ViaJzCzhz() => ViaXyz(JzCzhz.FromXyz, JzCzhz.ToXyz);
-    [Fact] public void ViaOkLCh() => ViaXyz(OkLCh.FromXyz, OkLCh.ToXyz);
-    [Fact] public void ViaOkLChP() => ViaXyz(OkLChP.FromXyz, OkLChP.ToXyz);
-    [Fact] public void ViaSUcs() => ViaXyz(SUcs.FromXyz, SUcs.ToXyz);
+    static readonly Tri[] Points = [
+        ..TestData.GenRgbPoints(),
+        ..Enumerable.Range(0, 262144)
+            .Select(static _ => new Tri(Rand.NextDouble(), Rand.NextDouble(), Rand.NextDouble()))
+    ];
 
-    void Direct(Func<Tri, Tri> fromRgb, Func<Tri, Tri> toRgb) => Check(p => toRgb(fromRgb(p)));
+    [Fact] public static void ViaHsv() => Direct(Hsv.FromSrgb, Hsv.ToSrgb);
+    [Fact] public static void ViaHsl() => Direct(Hsl.FromSrgb, Hsl.ToSrgb);
+    [Fact] public static void ViaCieLChab() => ViaXyz(CieLChab.FromXyz, CieLChab.ToXyz);
+    [Fact] public static void ViaCieLChuv() => ViaXyz(CieLChuv.FromXyz, CieLChuv.ToXyz);
+    [Fact] public static void ViaJzCzhz() => ViaXyz(JzCzhz.FromXyz, JzCzhz.ToXyz);
+    [Fact] public static void ViaOkLCh() => ViaXyz(OkLCh.FromXyz, OkLCh.ToXyz);
+    [Fact] public static void ViaOkLChP() => ViaXyz(OkLChP.FromXyz, OkLChP.ToXyz);
+    [Fact] public static void ViaSUcs() => ViaXyz(SUcs.FromXyz, SUcs.ToXyz);
 
-    void ViaXyz(Func<Tri, Tri> fromXyz, Func<Tri, Tri> toXyz) =>
+    static void Direct(Func<Tri, Tri> fromRgb, Func<Tri, Tri> toRgb) =>
+        Check(p => toRgb(fromRgb(p)));
+
+    static void ViaXyz(Func<Tri, Tri> fromXyz, Func<Tri, Tri> toXyz) =>
         Check(p => SRgb.FromXyz(toXyz(fromXyz(SRgb.ToXyz(p)))));
 
-    void Check(Func<Tri, Tri> rt) {
+    static void Check(Func<Tri, Tri> roundTrip) {
         int badCnt = 0, nanCnt = 0;
-        (double Diff, Tri Src, Tri Dst) worst = (0, new(), new());
-        foreach (var src in TestData.Points) {
-            var dst = rt(src);
+        (f64 MaxDiff, Tri Src, Tri Dst) worst = default;
+
+        foreach (var src in Points) {
+            var dst = roundTrip(src);
             Tri diff = new(src.C1 - dst.C1, src.C2 - dst.C2, src.C3 - dst.C3);
             var maxDiff = diff.Apply(Math.Abs).Max;
-            if (double.IsNaN(maxDiff)) {
+            if (f64.IsNaN(maxDiff)) {
                 badCnt++;
                 nanCnt++;
                 continue;
             }
-            if (maxDiff >= Tol) badCnt++;
-            if (maxDiff > worst.Diff) worst = (maxDiff, src, dst);
+            if (maxDiff > Tol) badCnt++;
+            if (maxDiff > worst.MaxDiff) worst = (maxDiff, src, dst);
         }
 
         Assert.True(badCnt == 0 && nanCnt == 0, GenMsg());
 
         string GenMsg() {
-            var (r0, g0, b0) = worst.Src;
-            var (r1, g1, b1) = worst.Dst;
-            return $"总点数 {TestData.Points.Length}\n"
-                 + $"RGB 容差 {Tol:G4}\n"
-                 + $"NaN 点数 {nanCnt}\n"
-                 + $"超差点数 {badCnt}\n\n"
-                 + $"最大偏差 {worst.Diff:R}\n"
-                 + $"输入 RGB=({r0:R},{g0:R},{b0:R})\n"
-                 + $"输出 RGB=({r1:R},{g1:R},{b1:R})";
+            var (maxDiff, (r0, g0, b0), (r1, g1, b1)) = worst;
+            return $"输入点数  {Points.Length}\n\n"
+                 + $"RGB 容差  {Tol:G4}\n"
+                 + $"超差点数  {badCnt,-6}  ({(f64)badCnt / Points.Length:P})\n"
+                 + $"NaN 点数  {nanCnt,-6}  ({(f64)nanCnt / Points.Length:P})\n\n"
+                 + $"最大偏差  {maxDiff:G4}\n"
+                 + $"输入 RGB = ({r0}, {g0}, {b0})\n"
+                 + $"输出 RGB = ({r1}, {g1}, {b1})\n";
         }
     }
 }

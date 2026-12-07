@@ -20,8 +20,8 @@ public class ImgApplySer {
             ? "RGB"
             : "RGBA";
 
-        var data = new ushort[A * A * Ch];
-        for (var i = 0; i < data.Length; i++) data[i] = (ushort)_rand.Next(Quantum.Max + 1);
+        var data = new u16[A * A * Ch];
+        for (var i = 0; i < data.Length; i++) data[i] = (u16)_rand.Next(Quantum.Max + 1);
 
         var a = (uint)A;
         _img.ReadPixels(data, new PixelReadSettings(a, a, StorageType.Quantum, _mapping));
@@ -90,7 +90,7 @@ public class ImgApplySer {
     public void GetValuesSetDoublePixels() {
         using var px = _img.GetPixels();
         var uVals = px.GetValues()!;
-        var dVals = new double[uVals.Length];
+        var dVals = new f64[uVals.Length];
         var norm = 1d / Quantum.Max;
         for (var i = 0; i < uVals.Length; i++) dVals[i] = uVals[i] * norm;
         Swap(dVals, Ch, _r, _b);
@@ -111,7 +111,7 @@ public class ImgApplySer {
         using var px = _img.GetPixelsUnsafe();
         var a = (uint)A;
         var ptr = px.GetAreaPointer(0, 0, a, a).ToPointer();
-        Span<ushort> vals = new(ptr, A * A * Ch); // 落地可以不用 Span
+        Span<u16> vals = new(ptr, A * A * Ch); // 落地可以不用 Span
         Swap(vals, Ch, _r, _b);
     }
 
