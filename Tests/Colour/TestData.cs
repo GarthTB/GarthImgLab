@@ -5,28 +5,36 @@ using GarthImgLab.Colour;
 using static Math;
 
 static class TestData {
-    const int Samples = 65536; // 随机点数量
+    const int Cnt = 262144;
     static readonly Random Rand = new(42);
     public static readonly ImmutableArray<Tri> Points = [..GenPoints()];
 
-    static IEnumerable<Tri> GenPoints() {
-        List<double> anchors = [1d / uint.MaxValue, 1d / ushort.MaxValue, 1d / byte.MaxValue];
-        foreach (var v in anchors.ToArray()) anchors.Add(1 - v);
+    static List<Tri> GenPoints() {
+        List<double> anchors = [];
 
-        anchors.AddRange(
-            .5,
-            .040448236277108192, // sRGB 拐点
-            1.055 * Pow(216d / 24389, 1 / 2.4) - .055); // CIE F/InvF 拐点
+        const double e8 = 1d / byte.MaxValue, e16 = 1d / ushort.MaxValue, e32 = 1d / uint.MaxValue;
+        anchors.AddRange(0, e32, e16, e8, .5, 1 - e8, 1 - e16, 1 - e32, 1);
+        anchors.Add(.040448236277108192); // sRGB 拐点
+        anchors.Add(1.055 * Pow(216d / 24389, 1 / 2.4) - .055); // CIE F/InvF 拐点
 
-        foreach (var v in anchors.ToArray()) anchors.AddRange(BitDecrement(v), BitIncrement(v));
-        anchors.AddRange(0, BitIncrement(0), BitDecrement(1), 1);
+        foreach (var v in anchors.ToArray()) {
+            var dec1 = BitDecrement(v);
+            var dec2 = BitDecrement(dec1);
+            var inc1 = BitIncrement(v);
+            var inc2 = BitIncrement(inc1);
+            anchors.AddRange(dec1, dec2, inc1, inc2);
+        }
+        anchors.RemoveAll(static v => !double.IsFinite(v) || v is < 0 or > 1);
 
-        foreach (var r in anchors)
-        foreach (var g in anchors)
-        foreach (var b in anchors)
-            yield return new(r, g, b);
+        var points = (
+            from r in anchors
+            from g in anchors
+            from b in anchors
+            select new Tri(r, g, b)).ToList();
 
-        for (var i = 0; i < Samples; i++)
-            yield return new(Rand.NextDouble(), Rand.NextDouble(), Rand.NextDouble());
+        while (points.Count < Cnt)
+            points.Add(new(Rand.NextDouble(), Rand.NextDouble(), Rand.NextDouble()));
+
+        return points;
     }
 }

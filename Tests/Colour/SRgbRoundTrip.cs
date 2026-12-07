@@ -4,7 +4,7 @@ using GarthImgLab.Colour;
 using Xunit;
 
 public sealed class SRgbRoundTrip {
-    const double Tol = .5 / uint.MaxValue; // sRGB 分量容差
+    const double Tol = 1e-11; // sRGB 分量容差
 
     [Fact] public void ViaHsv() => Direct(Hsv.FromSrgb, Hsv.ToSrgb);
     [Fact] public void ViaHsl() => Direct(Hsl.FromSrgb, Hsl.ToSrgb);
@@ -36,7 +36,7 @@ public sealed class SRgbRoundTrip {
             if (maxDiff > worst.Diff) worst = (maxDiff, src, dst);
         }
 
-        Assert.True(badCnt == 0, GenMsg());
+        Assert.True(badCnt == 0 && nanCnt == 0, GenMsg());
 
         string GenMsg() {
             var (r0, g0, b0) = worst.Src;

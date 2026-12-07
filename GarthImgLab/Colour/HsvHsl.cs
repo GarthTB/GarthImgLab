@@ -28,13 +28,13 @@ static class Hsl {
         if (c == 0 || l is 0 or 1) return new(0, 0, l);
 
         var h = Hue.FromRgb(rgb, max, c);
-        var s = c / (1 - Math.Abs(2 * l - 1));
+        var s = c / (2 * Math.Min(l, 1 - l));
         return new(h, s, l);
     }
 
     public static Tri ToSrgb(Tri hsl) {
         var (h, s, l) = hsl;
-        var c = (1 - Math.Abs(2 * l - 1)) * s;
+        var c = 2 * Math.Min(l, 1 - l) * s;
         return Hue.ToRgb(h, c, l - .5 * c);
     }
 }
