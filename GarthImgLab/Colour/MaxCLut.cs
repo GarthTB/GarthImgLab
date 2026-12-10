@@ -1,9 +1,7 @@
 namespace GarthImgLab.Colour;
 
-using System.Collections.Concurrent;
-
 sealed class MaxCLut {
-    const int Nl = 257, Nh = 1024, Iters = 16;
+    const int Nl = 513, Nh = 2048, Iters = 19;
     const f64 HStep = 360d / Nh;
 
     readonly f32[] _lut;
@@ -13,17 +11,15 @@ sealed class MaxCLut {
         var lStep = maxL / (Nl - 1);
         var lut = new f32[Nl * Nh];
 
-        Parallel.ForEach(
-            Partitioner.Create(Nh, (Nl - 1) * Nh), // 纯黑纯白色度为 0
-            rng => {
-                for (var (i, end) = rng; i < end; i++) {
-                    var (x, y) = Math.DivRem(i, Nh);
-                    lut[i] = (f32)Bisect(x * lStep, y * HStep, maxC, toXyz);
-                }
-            });
+        Parallel.For(Nh, Nh * (Nl - 1), SolveMaxC); // 纯黑纯白色度为 0
 
         _lut = lut;
         _maxL = maxL;
+
+        void SolveMaxC(int i) {
+            var (x, y) = Math.DivRem(i, Nh);
+            lut[i] = (f32)Bisect(x * lStep, y * HStep, maxC, toXyz);
+        }
 
         static f64 Bisect(f64 l, f64 h, f64 maxC, Func<Tri, Tri> toXyz) {
             f64 lo = 0, hi = maxC;
