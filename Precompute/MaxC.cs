@@ -19,7 +19,7 @@ var v = new double[n + 1];
 for (var i = 0; i <= n; i++) v[i] = (double)i / n;
 
 var global = new MaxTup[5];
-object obj = new();
+Lock gate = new();
 Parallel.For(
     0,
     n + 1,
@@ -45,7 +45,7 @@ Parallel.For(
         return local;
     },
     local => {
-        lock (obj)
+        lock (gate)
             for (var i = 0; i < 5; i++)
                 if (local[i].C > global[i].C)
                     global[i] = local[i];
