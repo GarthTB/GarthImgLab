@@ -4,7 +4,7 @@ using GarthImgLab.Colour;
 using Xunit;
 
 public static class SRgbRoundTrip {
-    const f64 Tol = 1e-11; // sRGB 分量容差
+    const f64 Th = 1e-13, Peak = 1e-11, Ratio = .5; // RGB 容差
     static readonly Random Rand = new(42);
 
     static readonly Tri[] Points = [
@@ -30,32 +30,34 @@ public static class SRgbRoundTrip {
 
     static void Check(Func<Tri, Tri> roundTrip) {
         int badCnt = 0, nanCnt = 0;
-        (f64 MaxDiff, Tri Src, Tri Dst) worst = default;
+        (Tri Src, Tri Dst, Tri Diff, f64 Max) peak = default;
 
         foreach (var src in Points) {
             var dst = roundTrip(src);
             Tri diff = new(src.C1 - dst.C1, src.C2 - dst.C2, src.C3 - dst.C3);
-            var maxDiff = diff.Apply(Math.Abs).Max;
-            if (f64.IsNaN(maxDiff)) {
+            var max = diff.Apply(Math.Abs).Max;
+            if (f64.IsNaN(max)) {
                 badCnt++;
                 nanCnt++;
                 continue;
             }
-            if (maxDiff > Tol) badCnt++;
-            if (maxDiff > worst.MaxDiff) worst = (maxDiff, src, dst);
+            if (max > Th) badCnt++;
+            if (max > peak.Max) peak = (src, dst, diff, max);
         }
 
-        Assert.True(badCnt == 0 && nanCnt == 0, GenMsg());
+        var ratio = (f64)badCnt / Points.Length;
+        Assert.True(nanCnt == 0 && peak.Max <= Peak && ratio <= Ratio, GenMsg());
 
         string GenMsg() {
-            var (maxDiff, (r0, g0, b0), (r1, g1, b1)) = worst;
+            var ((r0, g0, b0), (r1, g1, b1), (dr, dg, db), max) = peak;
             return $"输入点数  {Points.Length}\n\n"
-                 + $"RGB 容差  {Tol:G4}\n"
-                 + $"超差点数  {badCnt,-6}  ({(f64)badCnt / Points.Length:P})\n"
-                 + $"NaN 点数  {nanCnt,-6}  ({(f64)nanCnt / Points.Length:P})\n\n"
-                 + $"最大偏差  {maxDiff:G4}\n"
-                 + $"输入 RGB = ({r0}, {g0}, {b0})\n"
-                 + $"输出 RGB = ({r1}, {g1}, {b1})\n";
+                 + $"RGB 容差  {Th:G4}\n"
+                 + $"超差点数  {badCnt}  ({ratio:P})\n"
+                 + $"NaN 点数  {nanCnt}\n\n"
+                 + $"最大偏差  {max:G4}\n"
+                 + $"输入  ({r0}, {g0}, {b0})\n"
+                 + $"输出  ({r1}, {g1}, {b1})\n"
+                 + $"偏差  ({dr}, {dg}, {db})\n";
         }
     }
 }
