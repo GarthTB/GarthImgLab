@@ -55,6 +55,7 @@ static string Frac(BigInt n, BigInt d) {
     var g = BigInt.GreatestCommonDivisor(n, d);
     n /= g;
     d /= g;
-    if (d.IsOne) return $"{n}";
-    return $"{n} / {d}";
+    return d.IsOne
+        ? $"{n}"
+        : $"{n} / {d}";
 }

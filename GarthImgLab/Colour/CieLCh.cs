@@ -109,13 +109,13 @@ file static class CubeRoot {
         Bias = 4d / 29,
         InvSlope = 108d / 841;
 
-    public static f64 F(f64 t) {
-        if (t > Eps) return Math.Cbrt(t);
-        return Slope * t + Bias;
-    }
+    public static f64 F(f64 t) =>
+        t > Eps
+            ? Math.Cbrt(t)
+            : Slope * t + Bias;
 
-    public static f64 InvF(f64 f) {
-        if (f > Delta) return f * f * f;
-        return (f - Bias) * InvSlope;
-    }
+    public static f64 InvF(f64 f) =>
+        f > Delta
+            ? f * f * f
+            : (f - Bias) * InvSlope;
 }
