@@ -4,7 +4,6 @@ using System.Collections.Concurrent;
 using BenchmarkDotNet.Attributes;
 using GarthImgLab.Colour;
 using ImageMagick;
-using u16 = ushort;
 
 [MemoryDiagnoser, ReturnValueValidator, ThreadingDiagnoser]
 public class ImgApplyMock {
