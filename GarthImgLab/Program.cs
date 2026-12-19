@@ -4,8 +4,7 @@ using Avalonia;
 
 file static class Program {
     [STAThread]
-    public static void Main(string[] args) =>
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    public static void Main(Str[] args) => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 
     // 勿移除：设计器用
     static AppBuilder BuildAvaloniaApp() =>

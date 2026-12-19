@@ -77,7 +77,7 @@ public static class MaxCLutAcc {
         (f64 Peak, f64 Ratio) hi = (hiPeak.Diff / maxC, (f64)hiCnt / total);
         Assert.True(lo.Peak >= -Peak && hi.Peak <= Peak && lo.Ratio + hi.Ratio <= Ratio, GenMsg());
 
-        string GenMsg() =>
+        Str GenMsg() =>
             $"输入点数  {total}\n\n"
           + $"色度容差  {Th:G4}\n"
           + $"低估点数  {loCnt,-6}  ({lo.Ratio:P})\n"

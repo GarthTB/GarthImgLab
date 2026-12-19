@@ -11,7 +11,7 @@ static class ImgExt {
             var w = img.Width;
             var scale = Sqrt(maxPx / ((f64)w * img.Height));
 
-            var tgtW = (uint)Round(scale * w);
+            var tgtW = (u32)Round(scale * w);
             if (tgtW >= w) return;
 
             ct.ThrowIfCancellationRequested();
@@ -27,7 +27,7 @@ static class ImgExt {
 
             ct.ThrowIfCancellationRequested();
             using var px = img.GetPixelsUnsafe();
-            var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+            var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
             Parallel.ForEach(
                 Partitioner.Create(0, w * h),

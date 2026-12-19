@@ -64,7 +64,7 @@ public static class SRgbRoundTrip {
         var ratio = (f64)badCnt / total;
         Assert.True(nanCnt == 0 && peak.Max <= Peak && ratio <= Ratio, GenMsg());
 
-        string GenMsg() {
+        Str GenMsg() {
             var ((r0, g0, b0), (r1, g1, b1), max) = peak;
             f64 dr = r1 - r0, dg = g1 - g0, db = b1 - b0;
             return $"输入点数  {total}\n\n"

@@ -5,13 +5,13 @@ using Colour;
 using static Math;
 
 sealed class Saturator: IEffect {
-    public static readonly ImmutableArray<string> SpaceNames = [
+    public static readonly ImmutableArray<Str> SpaceNames = [
         "HSV", "HSL", "CIELCh(ab)", "CIELCh(uv)", "JzCzhz", "OkLCh", "OkLCh+", "sUCS"
     ];
 
     readonly Func<Tri, Tri>? _adjust;
 
-    public Saturator(string spaceName, f64 amount, bool hard, bool mask) {
+    public Saturator(Str spaceName, f64 amount, bool hard, bool mask) {
         if (amount == 0) {
             _adjust = null;
             return;
@@ -58,8 +58,7 @@ sealed class Saturator: IEffect {
         return Sqrt(2 * Sqrt(d * (1 - d)));
     }
 
-    static (Func<Tri, Tri> FromRgb, Func<Tri, Tri> ToRgb, MaxCLut? Lut)
-        InitColourSpace(string name) =>
+    static (Func<Tri, Tri> FromRgb, Func<Tri, Tri> ToRgb, MaxCLut? Lut) InitColourSpace(Str name) =>
         name switch {
             "HSV" => (Hsv.FromSrgb, Hsv.ToSrgb, null),
             "HSL" => (Hsl.FromSrgb, Hsl.ToSrgb, null),

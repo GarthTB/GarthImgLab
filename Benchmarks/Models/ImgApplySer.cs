@@ -9,8 +9,8 @@ public class ImgApplySer {
     [Params(64, 256, 1024, 4096)] public int A;
     [Params(3, 4)] public int Ch;
 
-    MagickImage _img = null!;
-    string _mapping = null!;
+    Img _img = null!;
+    Str _mapping = null!;
     int _r, _b;
 
     [GlobalSetup]
@@ -23,7 +23,7 @@ public class ImgApplySer {
         var data = new u16[A * A * Ch];
         for (var i = 0; i < data.Length; i++) data[i] = (u16)_rand.Next(Quantum.Max + 1);
 
-        var a = (uint)A;
+        var a = (u32)A;
         _img.ReadPixels(data, new PixelReadSettings(a, a, StorageType.Quantum, _mapping));
 
         using var px = _img.GetPixels();
@@ -36,16 +36,16 @@ public class ImgApplySer {
     [Benchmark]
     public void ForeachObjIndexer() {
         using var px = _img.GetPixels();
-        var r = (uint)_r;
-        var b = (uint)_b;
+        var r = (u32)_r;
+        var b = (u32)_b;
         foreach (var p in px) (p[r], p[b]) = (p[b], p[r]);
     }
 
     [Benchmark]
     public void GetPixelObjIndexer() {
         using var px = _img.GetPixels();
-        var r = (uint)_r;
-        var b = (uint)_b;
+        var r = (u32)_r;
+        var b = (u32)_b;
         var a = A; // 缓存
         for (var y = 0; y < a; y++)
         for (var x = 0; x < a; x++) {
@@ -69,7 +69,7 @@ public class ImgApplySer {
     [Benchmark]
     public void GetAreaSetAreaByRow() {
         using var px = _img.GetPixels();
-        var a = (uint)A;
+        var a = (u32)A;
         int ch = Ch, r = _r, b = _b; // 缓存
         for (var y = 0; y < a; y++) {
             var row = px.GetArea(0, y, a, 1)!;
@@ -102,14 +102,14 @@ public class ImgApplySer {
         using var px = _img.GetPixels();
         var vals = px.ToShortArray(_mapping)!;
         Swap(vals, Ch, _r, _b);
-        var a = (uint)A;
+        var a = (u32)A;
         _img.ImportPixels(vals, new PixelImportSettings(a, a, StorageType.Quantum, _mapping));
     }
 
     [Benchmark]
     public unsafe void GetAreaPointerUnsafe() {
         using var px = _img.GetPixelsUnsafe();
-        var a = (uint)A;
+        var a = (u32)A;
         var ptr = px.GetAreaPointer(0, 0, a, a).ToPointer();
         Span<u16> vals = new(ptr, A * A * Ch); // 落地可以不用 Span
         Swap(vals, Ch, _r, _b);

@@ -38,11 +38,11 @@ sealed partial class MainWin: Window {
         Title = $"{Meta.Name} {Meta.Version}";
     }
 
-    async Task<IReadOnlyList<string>> PickImgPathsAsync() => [
+    async Task<IReadOnlyList<Str>> PickImgPathsAsync() => [
         ..(await StorageProvider.OpenFilePickerAsync(OpenOptions)).Select(static f =>
             f.TryGetLocalPath() ?? throw new Never())
     ];
 
-    Task ShowMsg(string title, string msg) =>
+    Task ShowMsg(Str title, Str msg) =>
         new MsgWin { Title = title, Msg = { Text = msg } }.ShowDialog(this);
 }

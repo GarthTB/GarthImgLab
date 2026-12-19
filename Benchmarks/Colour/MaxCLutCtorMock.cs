@@ -1,7 +1,6 @@
 namespace Benchmarks.Colour;
 
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using BenchmarkDotNet.Attributes;
 using GarthImgLab.Colour;
 
@@ -29,7 +28,7 @@ public class MaxCLutCtorMock {
             3 => (OkLCh.FromXyz(_w).C1, OkLCh.FromXyz(_m).C2, OkLCh.ToXyz),
             4 => (OkLChP.FromXyz(_w).C1, OkLChP.FromXyz(_m).C2, OkLChP.ToXyz),
             5 => (SUcs.FromXyz(_w).C1, SUcs.FromXyz(_r).C2, SUcs.ToXyz),
-            _ => throw new UnreachableException()
+            _ => throw new Never()
         };
 
     [Benchmark(Baseline = true)]

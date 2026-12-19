@@ -13,7 +13,7 @@ public class ImgApplyMock {
     [Params(64, 256, 1024, 4096)] public int H;
     [Params(64, 256, 1024, 4096)] public int W;
 
-    MagickImage _img = null!;
+    Img _img = null!;
 
     [GlobalSetup]
     public void Setup() {
@@ -23,7 +23,7 @@ public class ImgApplyMock {
         var mapping = Ch == 3
             ? "RGB"
             : "RGBA";
-        PixelReadSettings settings = new((uint)W, (uint)H, StorageType.Quantum, mapping);
+        PixelReadSettings settings = new((u32)W, (u32)H, StorageType.Quantum, mapping);
 
         _img = new() { ColorSpace = ColorSpace.sRGB };
         _img.ReadPixels(data, settings);
@@ -35,7 +35,7 @@ public class ImgApplyMock {
     public unsafe u16 SerElmIdx() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         var iEnd = w * h * ch;
         for (var i = 0L; i < iEnd; i += ch) MockApply(ptr, i);
@@ -47,7 +47,7 @@ public class ImgApplyMock {
     public unsafe u16 ParElmIdx() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         Parallel.For(0, w * h, pos => MockApply(ptr, pos * ch));
 
@@ -58,7 +58,7 @@ public class ImgApplyMock {
     public unsafe u16 ParElmRngIdx() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         Parallel.ForEach(
             Partitioner.Create(0, w * h),
@@ -76,7 +76,7 @@ public class ImgApplyMock {
     public unsafe u16 ParRowIdx() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         Parallel.For(
             0,
@@ -94,7 +94,7 @@ public class ImgApplyMock {
     public unsafe u16 ParRowRngIdx() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         Parallel.ForEach(
             Partitioner.Create(0, h),
@@ -112,7 +112,7 @@ public class ImgApplyMock {
     public unsafe u16 SerElmInc() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         var p = ptr;
         var pEnd = p + w * h * ch;
@@ -125,7 +125,7 @@ public class ImgApplyMock {
     public unsafe u16 ParElmInc() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         Parallel.For(0, w * h, pos => MockApply(ptr + pos * ch, 0));
 
@@ -136,7 +136,7 @@ public class ImgApplyMock {
     public unsafe u16 ParElmRngInc() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         Parallel.ForEach(
             Partitioner.Create(0, w * h),
@@ -154,7 +154,7 @@ public class ImgApplyMock {
     public unsafe u16 ParRowInc() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         Parallel.For(
             0,
@@ -172,7 +172,7 @@ public class ImgApplyMock {
     public unsafe u16 ParRowRngInc() {
         long w = W, h = H, ch = Ch; // 缓存并提升精度
         using var px = _img.GetPixelsUnsafe();
-        var ptr = (u16*)px.GetAreaPointer(0, 0, (uint)w, (uint)h);
+        var ptr = (u16*)px.GetAreaPointer(0, 0, (u32)w, (u32)h);
 
         Parallel.ForEach(
             Partitioner.Create(0, h),

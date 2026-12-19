@@ -16,7 +16,7 @@ static class TestData {
 
         vals.AddRange(inc(0), inc(inc(0)), dec(dec(1)), dec(1)); // 共 14
 
-        const f64 e8 = 1d / byte.MaxValue, e16 = 1d / u16.MaxValue, e32 = 1d / uint.MaxValue;
+        const f64 e8 = 1d / byte.MaxValue, e16 = 1d / u16.MaxValue, e32 = 1d / u32.MaxValue;
         vals.AddRange(e32, e16, e8, 1 - e8, 1 - e16, 1 - e32); // 共 20
 
         for (var i = 0; i < 16; i++) vals.Add(i / 15d); // 共 36
