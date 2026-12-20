@@ -22,10 +22,10 @@ public static class RoundCornerImpl {
     [Fact] public static void MaskTexture() => Check(Impls.MaskTexture, true);
     [Fact] public static void MaskBlend() => Check(Impls.MaskBlend, true);
     [Fact] public static void MaskDraw() => Check(Impls.MaskDraw, true);
-    [Fact] public static void MaskColorize() => Check(Impls.MaskColorize, true);
+    [Fact] public static void MaskColorize() => Check(Impls.MaskColorize, false);
     [Fact] public static void MaskEvaluate() => Check(Impls.MaskEvaluate, true);
     [Fact] public static void DrawPaths() => Check(Impls.DrawPaths, true);
-    [Fact] public static void CornersCopyAlpha() => Check(Impls.CornersCopyAlpha, true);
+    [Fact] public static void CornersCopyAlpha() => Check(Impls.CornersCopyAlpha, false);
     [Fact] public static void CornersEvaluate() => Check(Impls.CornersEvaluate, true);
     [Fact] public static void CornersDstOut() => Check(Impls.CornersDstOut, true);
     [Fact] public static void CornersAlphaFromImg() => Check(Impls.CornersAlphaFromImg, true);

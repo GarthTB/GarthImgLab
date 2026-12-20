@@ -1,7 +1,6 @@
 namespace Benchmarks.Models;
 
 using System.Collections.Concurrent;
-using BenchmarkDotNet.Attributes;
 using GarthImgLab.Colour;
 using ImageMagick;
 

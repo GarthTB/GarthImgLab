@@ -1,6 +1,5 @@
 namespace Benchmarks.Colour;
 
-using BenchmarkDotNet.Attributes;
 using GarthImgLab.Colour;
 
 public class RoundTrip {

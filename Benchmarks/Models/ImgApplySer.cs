@@ -1,6 +1,5 @@
 namespace Benchmarks.Models;
 
-using BenchmarkDotNet.Attributes;
 using ImageMagick;
 
 [MemoryDiagnoser, ThreadingDiagnoser]

@@ -1,4 +1,4 @@
 ﻿using BenchmarkDotNet.Running;
-using Benchmarks.Colour;
+using Benchmarks.Models;
 
-BenchmarkRunner.Run<MaxCLutCtorMock>();
+BenchmarkRunner.Run<RoundCorner>();
