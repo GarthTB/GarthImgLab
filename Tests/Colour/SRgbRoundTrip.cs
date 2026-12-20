@@ -1,7 +1,6 @@
 namespace Tests.Colour;
 
 using GarthImgLab.Colour;
-using Xunit;
 using Peak = (GarthImgLab.Colour.Tri Src, GarthImgLab.Colour.Tri Dst, f64 Max);
 
 public static class SRgbRoundTrip {

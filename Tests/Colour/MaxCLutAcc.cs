@@ -1,7 +1,6 @@
 namespace Tests.Colour;
 
 using GarthImgLab.Colour;
-using Xunit;
 using Peak = (f64 LutC, f64 RefC, f64 Diff, f64 L, f64 H);
 
 public static class MaxCLutAcc {
