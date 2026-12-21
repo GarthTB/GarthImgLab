@@ -6,7 +6,6 @@ using ImageMagick.Drawing;
 using static ImageMagick.CompositeOperator;
 using static ImageMagick.MagickColors;
 
-[MemoryDiagnoser]
 public class RoundCorner {
     readonly Random _rand = new(42);
     [Params(3, 4)] public int Ch;
@@ -132,19 +131,15 @@ file static class Impls {
     public static void DrawPaths(Img img, MagickColor c, f64 r) {
         u32 w = img.Width, h = img.Height;
 
+        (f64 X, f64 Y, f64 DirX, f64 DirY)[] corners = [
+            (0, 0, 1, 1), (w, 0, -1, 1), (w, h, -1, -1), (0, h, 1, -1)
+        ];
         var paths = new Drawables().FillColor(c).Paths();
-        foreach (var (sx, sy) in new[] { (1, 1), (-1, 1), (-1, -1), (1, -1) }) {
-            var x = sx > 0
-                ? 0d
-                : w;
-            var y = sy > 0
-                ? 0d
-                : h;
-            paths.MoveToAbs(x + sx * r, y)
-                .ArcAbs(new PathArc(x, y + sy * r, r, r, 0, false, sx * sy < 0))
+        foreach (var (x, y, dirX, dirY) in corners)
+            paths.MoveToAbs(x + dirX * r, y)
+                .ArcAbs(new PathArc(x, y + dirY * r, r, r, 0, false, dirX * dirY < 0))
                 .LineToAbs(x, y)
                 .Close();
-        }
 
         var hadAlpha = img.HasAlpha;
         try {

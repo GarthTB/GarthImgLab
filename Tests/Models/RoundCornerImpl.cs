@@ -220,19 +220,15 @@ file static class Impls {
     }
 
     public static void DrawPaths(Img img, MagickColor c, f64 r) {
+        (f64 X, f64 Y, f64 DirX, f64 DirY)[] corners = [
+            (0, 0, 1, 1), (W, 0, -1, 1), (W, H, -1, -1), (0, H, 1, -1)
+        ];
         var paths = new Drawables().FillColor(c).Paths();
-        foreach (var (sx, sy) in new[] { (1, 1), (-1, 1), (-1, -1), (1, -1) }) {
-            var x = sx > 0
-                ? 0d
-                : W;
-            var y = sy > 0
-                ? 0d
-                : H;
-            paths.MoveToAbs(x + sx * r, y)
-                .ArcAbs(new PathArc(x, y + sy * r, r, r, 0, false, sx * sy < 0))
+        foreach (var (x, y, dirX, dirY) in corners)
+            paths.MoveToAbs(x + dirX * r, y)
+                .ArcAbs(new PathArc(x, y + dirY * r, r, r, 0, false, dirX * dirY < 0))
                 .LineToAbs(x, y)
                 .Close();
-        }
 
         var hadAlpha = img.HasAlpha;
         try {
