@@ -51,6 +51,7 @@ public class RoundCorner {
     [Benchmark] public u32 MaskEvaluate() => Run(Impls.MaskEvaluate);
     [Benchmark] public u32 DrawPaths() => Run(Impls.DrawPaths);
     [Benchmark] public u32 CornersEvaluate() => Run(Impls.CornersEvaluate);
+    [Benchmark] public u32 CornersDstIn() => Run(Impls.CornersDstIn);
     [Benchmark] public u32 CornersDstOut() => Run(Impls.CornersDstOut);
     [Benchmark] public u32 CornersAlphaFromImg() => Run(Impls.CornersAlphaFromImg);
     [Benchmark] public u32 CornersAlphaFromGrey() => Run(Impls.CornersAlphaFromGrey);
@@ -163,6 +164,20 @@ file static class Impls {
         corners.Alpha(AlphaAction.Set); // 确保有 α 承载蒙版和求值
         corners.SetWriteMask(mask); // 中央可写，四角不可写
         corners.Evaluate(Channels.Alpha, EvaluateOperator.Set, 0); // 中央变透明，只剩四角
+
+        img.Composite(corners, Over);
+    }
+
+    public static void CornersDstIn(Img img, MagickColor c, f64 r) {
+        u32 w = img.Width, h = img.Height;
+
+        using Img shape = new(None, w, h);
+        new Drawables().FillColor(White).RoundRectangle(0, 0, w, h, r, r).Draw(shape);
+        shape.Negate(Channels.Alpha);
+
+        using Img corners = new(c, w, h);
+        corners.Alpha(AlphaAction.Set); // 确保有 α 承载合成
+        corners.Composite(shape, DstIn); // 中央擦除，只剩四角
 
         img.Composite(corners, Over);
     }

@@ -27,6 +27,7 @@ public static class RoundCornerImpl {
     [Fact] public static void DrawPaths() => Check(Impls.DrawPaths, true);
     [Fact] public static void CornersCopyAlpha() => Check(Impls.CornersCopyAlpha, false);
     [Fact] public static void CornersEvaluate() => Check(Impls.CornersEvaluate, true);
+    [Fact] public static void CornersDstIn() => Check(Impls.CornersDstIn, true);
     [Fact] public static void CornersDstOut() => Check(Impls.CornersDstOut, true);
     [Fact] public static void CornersAlphaFromImg() => Check(Impls.CornersAlphaFromImg, true);
     [Fact] public static void CornersAlphaFromGrey() => Check(Impls.CornersAlphaFromGrey, true);
@@ -262,6 +263,18 @@ file static class Impls {
         corners.Alpha(AlphaAction.Set); // 确保有 α 承载蒙版和求值
         corners.SetWriteMask(mask); // 中央可写，四角不可写
         corners.Evaluate(Channels.Alpha, EvaluateOperator.Set, 0); // 中央变透明，只剩四角
+
+        img.Composite(corners, Over);
+    }
+
+    public static void CornersDstIn(Img img, MagickColor c, f64 r) {
+        using Img shape = new(None, W, H);
+        new Drawables().FillColor(White).RoundRectangle(0, 0, W, H, r, r).Draw(shape);
+        shape.Negate(Channels.Alpha);
+
+        using Img corners = new(c, W, H);
+        corners.Alpha(AlphaAction.Set); // 确保有 α 承载合成
+        corners.Composite(shape, DstIn); // 中央擦除，只剩四角
 
         img.Composite(corners, Over);
     }
