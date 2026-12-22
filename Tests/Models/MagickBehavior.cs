@@ -5,7 +5,7 @@ using ImageMagick.Drawing;
 
 public static class MagickBehavior {
     [Fact]
-    public static void DrawActivatesAlphaChannel() {
+    public static void DrawActivatesACh() {
         Draw(new("#26A"), new("#48C"), false, true);
         Draw(new("#26A"), new("#48C0"), false, true);
         Draw(new("#26A"), new("#48C8"), false, true);
@@ -27,15 +27,15 @@ public static class MagickBehavior {
         Draw(new("#26AF"), new("#48CF"), false, true);
     }
 
-    static void Draw(MagickColor imgColour, MagickColor drawColour, bool hadAlpha, bool hasAlpha) {
+    static void Draw(MagickColor imgColour, MagickColor drawColour, bool hadA, bool hasA) {
         using Img img = new(imgColour, 8, 8);
-        Assert.True(img.HasAlpha == hadAlpha, "绘制前 α 通道存在性不符合预期");
+        Assert.True(img.HasAlpha == hadA, "绘制前 α 通道存在性不符合预期");
         new Drawables().FillColor(drawColour).Rectangle(0, 0, img.Width, img.Height).Draw(img);
-        Assert.True(img.HasAlpha == hasAlpha, "绘制后 α 通道存在性不符合预期");
+        Assert.True(img.HasAlpha == hasA, "绘制后 α 通道存在性不符合预期");
     }
 
     [Fact]
-    public static void RgbTurns0WhenAlphaIs0() {
+    public static void RgbTurns0WhenAIs0() {
         using Img img1 = new(new MagickColor(100, 1000, 10000, 32768), 8, 8);
         using Img img2 = new(new MagickColor(100, 1000, 10000, 0), 8, 8);
 

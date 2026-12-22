@@ -11,7 +11,7 @@ using Sample = (int X, int Y, bool IsCorner);
 
 public static class RoundCornerImpl {
     const int W = 80, H = 60;
-    const f64 D = 1.5; // 邻域样本距离（避开抗锯齿）
+    const f64 D = 1.3; // 邻域样本距离（避开抗锯齿）
     static readonly Str[] CornerHexes = ["#26AF", "#26AA", "#26A5"]; // α=0 绕过
     static readonly f64[] Radii = [.25 * Min(W, H), .5 * Min(W, H)]; // r=0 绕过
     static readonly Random Rand = new(42);
@@ -24,13 +24,13 @@ public static class RoundCornerImpl {
     [Fact] public static void MaskDraw() => Check(Impls.MaskDraw, true);
     [Fact] public static void MaskColorize() => Check(Impls.MaskColorize, false); // Percentage 舍入
     [Fact] public static void MaskEvaluate() => Check(Impls.MaskEvaluate, true);
-    [Fact] public static void CornersCopyAlpha() => Check(Impls.CornersCopyAlpha, false); // 除法误差
+    [Fact] public static void CornersCopyA() => Check(Impls.CornersCopyA, false); // 除法误差
     [Fact] public static void CornersEvaluate() => Check(Impls.CornersEvaluate, true);
     [Fact] public static void CornersDstIn() => Check(Impls.CornersDstIn, true);
     [Fact] public static void CornersDstOut() => Check(Impls.CornersDstOut, true);
-    [Fact] public static void CornersAlphaFromImg() => Check(Impls.CornersAlphaFromImg, true);
-    [Fact] public static void CornersAlphaFromInv() => Check(Impls.CornersAlphaFromInv, true);
-    [Fact] public static void CornersAlphaFromGrey() => Check(Impls.CornersAlphaFromGrey, true);
+    [Fact] public static void CornersAFromAImg() => Check(Impls.CornersAFromAImg, true);
+    [Fact] public static void CornersAFromGreyImg() => Check(Impls.CornersAFromGreyImg, true);
+    [Fact] public static void CornersAFromInv() => Check(Impls.CornersAFromInv, true);
     [Fact] public static void DrawPaths() => Check(Impls.DrawPaths, true);
 
     static void Check(
@@ -40,16 +40,16 @@ public static class RoundCornerImpl {
         List<Str> failures = [];
 
         foreach (var hex in CornerHexes)
-        foreach (var radius in Radii)
+        foreach (var r in Radii)
         foreach (var (data, mapping) in new[] { (Data.Rgb, "RGB"), (Data.Rgba, "RGBA") }) {
             using Img img = new();
             img.ColorSpace = ColorSpace.sRGB;
             img.ReadPixels(data, new PixelReadSettings(W, H, StorageType.Quantum, mapping));
 
-            apply(img, new(hex), radius);
+            apply(img, new(hex), r);
 
             failures.AddRange(
-                RunCase(img, mapping == "RGBA", new(hex), GenSamples(radius))
+                RunCase(img, mapping == "RGBA", new(hex), GenSamples(r))
                     .Select(s => $"{mapping} 图，色号 {hex}：\n{s}"));
         }
 
@@ -125,9 +125,9 @@ public static class RoundCornerImpl {
         return (rgb, rgba);
     }
 
-    static Sample[] GenSamples(f64 radius) {
-        var outer = (int)Round(radius - (radius + D) / Sqrt(2));
-        var inner = (int)Round(radius + (radius - D) / Sqrt(2));
+    static Sample[] GenSamples(f64 r) {
+        var outer = (int)Round(r - (r + D) / Sqrt(2));
+        var inner = (int)Round(r + (r - D) / Sqrt(2));
         return [
             (0, 0, true), // 角落
             ((int)D, (int)D, true), // 角落邻域
@@ -146,8 +146,8 @@ file static class Impls {
         using Img mask = new(Black, w, h);
         new Drawables().FillColor(White).RoundRectangle(0, 0, w - 1, h - 1, r, r).Draw(mask);
 
-        img.SetWriteMask(mask); // 四角可写，中央不可写
         try {
+            img.SetWriteMask(mask); // 四角可写，中央不可写
             using Img layer = new(c, w, h);
             img.Composite(layer, Over);
         } finally { img.RemoveWriteMask(); }
@@ -159,8 +159,8 @@ file static class Impls {
         using Img mask = new(Black, w, h);
         new Drawables().FillColor(White).RoundRectangle(0, 0, w - 1, h - 1, r, r).Draw(mask);
 
-        img.SetWriteMask(mask); // 四角可写，中央不可写
         try {
+            img.SetWriteMask(mask); // 四角可写，中央不可写
             using Img tile = new(c, w, h);
             img.Texture(tile);
         } finally { img.RemoveWriteMask(); }
@@ -172,8 +172,8 @@ file static class Impls {
         using Img mask = new(Black, w, h);
         new Drawables().FillColor(White).RoundRectangle(0, 0, w - 1, h - 1, r, r).Draw(mask);
 
-        img.SetWriteMask(mask); // 四角可写，中央不可写
         try {
+            img.SetWriteMask(mask); // 四角可写，中央不可写
             using Img layer = new(new MagickColor(c) { A = Quantum.Max }, w, h);
             var args = (100d * c.A / Quantum.Max).ToString("R", CultureInfo.InvariantCulture);
             img.Composite(layer, Blend, args);
@@ -186,12 +186,14 @@ file static class Impls {
         using Img mask = new(Black, w, h);
         new Drawables().FillColor(White).RoundRectangle(0, 0, w - 1, h - 1, r, r).Draw(mask);
 
-        var hadAlpha = img.HasAlpha;
-        img.Alpha(AlphaAction.Set); // 确保有 α 承载蒙版和绘制
-        img.SetWriteMask(mask); // 四角可写，中央不可写
-        try { new Drawables().FillColor(c).Rectangle(0, 0, w - 1, h - 1).Draw(img); } finally {
+        var hadA = img.HasAlpha;
+        try {
+            img.Alpha(AlphaAction.Set); // 确保有 α 承载蒙版和绘制
+            img.SetWriteMask(mask); // 四角可写，中央不可写
+            new Drawables().FillColor(c).Rectangle(0, 0, w - 1, h - 1).Draw(img);
+        } finally {
             img.RemoveWriteMask();
-            if (!hadAlpha) img.Alpha(AlphaAction.Off);
+            if (!hadA) img.Alpha(AlphaAction.Off);
         }
     }
 
@@ -201,8 +203,10 @@ file static class Impls {
         using Img mask = new(Black, w, h);
         new Drawables().FillColor(White).RoundRectangle(0, 0, w - 1, h - 1, r, r).Draw(mask);
 
-        img.SetWriteMask(mask); // 四角可写，中央不可写
-        try { img.Colorize(c, new(100d * c.A / Quantum.Max)); } finally { img.RemoveWriteMask(); }
+        try {
+            img.SetWriteMask(mask); // 四角可写，中央不可写
+            img.Colorize(c, new(100d * c.A / Quantum.Max));
+        } finally { img.RemoveWriteMask(); }
     }
 
     public static void MaskEvaluate(Img img, MagickColor c, f64 r) {
@@ -212,15 +216,15 @@ file static class Impls {
         using Img mask = new(new MagickColor(notA, notA, notA), w, h);
         new Drawables().FillColor(White).RoundRectangle(0, 0, w - 1, h - 1, r, r).Draw(mask);
 
-        img.SetWriteMask(mask); // 四角可写，中央不可写
         try {
+            img.SetWriteMask(mask); // 四角可写，中央不可写
             img.Evaluate(Channels.Red, EvaluateOperator.Set, c.R);
             img.Evaluate(Channels.Green, EvaluateOperator.Set, c.G);
             img.Evaluate(Channels.Blue, EvaluateOperator.Set, c.B);
         } finally { img.RemoveWriteMask(); }
     }
 
-    public static void CornersCopyAlpha(Img img, MagickColor c, f64 r) {
+    public static void CornersCopyA(Img img, MagickColor c, f64 r) {
         u32 w = img.Width, h = img.Height;
 
         using Img mask = new(White, w, h);
@@ -276,37 +280,22 @@ file static class Impls {
         img.Composite(corners, Over);
     }
 
-    public static void CornersAlphaFromImg(Img img, MagickColor c, f64 r) {
+    public static void CornersAFromAImg(Img img, MagickColor c, f64 r) {
         u32 w = img.Width, h = img.Height;
 
-        using Img alpha = new(new MagickColor { A = (u16)~c.A }, w, h);
+        using Img aImg = new(new MagickColor { A = (u16)~c.A }, w, h);
         new Drawables().FillColor(Black)
             .RoundRectangle(0, 0, w - 1, h - 1, r, r)
-            .Draw(alpha); // 中央不透明，四角 α 反相
-        alpha.Negate(Channels.Alpha); // 中央透明，四角 α 还原
+            .Draw(aImg); // 中央不透明，四角 α 反相
+        aImg.Negate(Channels.Alpha); // 中央透明，四角 α 还原
 
         using Img corners = new(c, w, h);
-        corners.Composite(alpha, CopyAlpha);
+        corners.Composite(aImg, CopyAlpha);
 
         img.Composite(corners, Over);
     }
 
-    public static void CornersAlphaFromInv(Img img, MagickColor c, f64 r) {
-        u32 w = img.Width, h = img.Height;
-
-        var notA = (u16)~c.A;
-        using Img corners = new(new MagickColor(c) { A = notA }, w, h);
-        new Drawables().FillColor(new MagickColor(c) { A = Quantum.Max })
-            .RoundRectangle(0, 0, w - 1, h - 1, r, r)
-            .Draw(corners); // 中央不透明，四角 α 反相
-        corners.Negate(Channels.Alpha); // 中央透明，四角 α 还原
-
-        if (notA == 0) corners.Colorize(c, new(100)); // α=0 时 RGB 被置零，重新上色
-
-        img.Composite(corners, Over);
-    }
-
-    public static void CornersAlphaFromGrey(Img img, MagickColor c, f64 r) {
+    public static void CornersAFromGreyImg(Img img, MagickColor c, f64 r) {
         u32 w = img.Width, h = img.Height;
 
         using Img grey = new(new MagickColor(c.A, c.A, c.A), w, h);
@@ -321,24 +310,36 @@ file static class Impls {
         img.Composite(corners, Over);
     }
 
-    public static void DrawPaths(Img img, MagickColor c, f64 r) {
+    public static void CornersAFromInv(Img img, MagickColor c, f64 r) {
         u32 w = img.Width, h = img.Height;
 
-        (f64 X, f64 Y, f64 DirX, f64 DirY)[] corners = [
-            (-.5, -.5, 1, 1), (w - .5, -.5, -1, 1), (w - .5, h - .5, -1, -1), (-.5, h - .5, 1, -1)
-        ];
-        var paths = new Drawables().FillColor(c).Paths();
-        foreach (var (x, y, dirX, dirY) in corners)
-            paths.MoveToAbs(x + dirX * r, y)
-                .ArcAbs(new PathArc(x, y + dirY * r, r, r, 0, false, dirX * dirY < 0))
-                .LineToAbs(x, y)
-                .Close();
+        var notA = (u16)~c.A;
+        using Img corners = new(new MagickColor(c) { A = notA }, w, h);
+        new Drawables().FillColor(new MagickColor(c) { A = Quantum.Max })
+            .RoundRectangle(0, 0, w - 1, h - 1, r, r)
+            .Draw(corners); // 中央不透明，四角 α 反相
+        corners.Negate(Channels.Alpha); // 中央透明，四角 α 还原
 
-        var hadAlpha = img.HasAlpha;
+        if (notA == 0) corners.Colorize(c, new(100)); // α=0 时 RGB 被置零，重新上色
+
+        img.Composite(corners, Over);
+    }
+
+    public static void DrawPaths(Img img, MagickColor c, f64 r) {
+        u32 w = img.Width, h = img.Height;
+        Paths paths = new();
+        foreach (var (x, y, dirX, dirY) in new[] {
+            (-.5, -.5, 1, 1), (w - .5, -.5, -1, 1), (w - .5, h - .5, -1, -1), (-.5, h - .5, 1, -1)
+        }) {
+            PathArc arc = new(x, y + dirY * r, r, r, 0, false, dirX * dirY < 0);
+            paths.MoveToAbs(x + dirX * r, y).ArcAbs(arc).LineToAbs(x, y).Close();
+        }
+
+        var hadA = img.HasAlpha;
         try {
-            paths.Drawables().Draw(img); // α 通道出现
+            paths.Drawables().FillColor(c).Draw(img); // α 通道出现
         } finally {
-            if (!hadAlpha) img.Alpha(AlphaAction.Off);
+            if (!hadA) img.Alpha(AlphaAction.Off);
         }
     }
 }

@@ -29,7 +29,7 @@ foreach (var r in new[] { .25 * Math.Min(w, h), .5 * Math.Min(w, h) })
 foreach (var (data, mapping) in new[] { (rgbData, "RGB"), (rgbaData, "RGBA") })
 foreach (var (apply, name) in new[] {
     ((Action<Img, MagickColor, f64>)MaskOver, nameof(MaskOver)),
-    (CornersAlphaFromInv, nameof(CornersAlphaFromInv)),
+    (CornersAFromInv, nameof(CornersAFromInv)),
     (DrawPaths, nameof(DrawPaths))
 }) {
     using var img = NewImg(data, new(w, h, StorageType.Quantum, mapping));
@@ -45,21 +45,17 @@ static Img NewImg(u16[] data, PixelReadSettings settings) {
 }
 
 static void MaskOver(Img img, MagickColor c, f64 r) {
-    uint w = img.Width, h = img.Height;
-
     using Img mask = new(Black, w, h);
     new Drawables().FillColor(White).RoundRectangle(0, 0, w - 1, h - 1, r, r).Draw(mask);
 
-    img.SetWriteMask(mask); // 四角可写，中央不可写
     try {
+        img.SetWriteMask(mask); // 四角可写，中央不可写
         using Img layer = new(c, w, h);
         img.Composite(layer, Over);
     } finally { img.RemoveWriteMask(); }
 }
 
-static void CornersAlphaFromInv(Img img, MagickColor c, f64 r) {
-    uint w = img.Width, h = img.Height;
-
+static void CornersAFromInv(Img img, MagickColor c, f64 r) {
     var notA = (u16)~c.A;
     using Img corners = new(new MagickColor(c) { A = notA }, w, h);
     new Drawables().FillColor(new MagickColor(c) { A = Quantum.Max })
@@ -73,22 +69,18 @@ static void CornersAlphaFromInv(Img img, MagickColor c, f64 r) {
 }
 
 static void DrawPaths(Img img, MagickColor c, f64 r) {
-    uint w = img.Width, h = img.Height;
-
-    (f64 X, f64 Y, f64 DirX, f64 DirY)[] corners = [
+    Paths paths = new();
+    foreach (var (x, y, dirX, dirY) in new[] {
         (-.5, -.5, 1, 1), (w - .5, -.5, -1, 1), (w - .5, h - .5, -1, -1), (-.5, h - .5, 1, -1)
-    ];
-    var paths = new Drawables().FillColor(c).Paths();
-    foreach (var (x, y, dirX, dirY) in corners)
-        paths.MoveToAbs(x + dirX * r, y)
-            .ArcAbs(new PathArc(x, y + dirY * r, r, r, 0, false, dirX * dirY < 0))
-            .LineToAbs(x, y)
-            .Close();
+    }) {
+        PathArc arc = new(x, y + dirY * r, r, r, 0, false, dirX * dirY < 0);
+        paths.MoveToAbs(x + dirX * r, y).ArcAbs(arc).LineToAbs(x, y).Close();
+    }
 
-    var hadAlpha = img.HasAlpha;
+    var hadA = img.HasAlpha;
     try {
-        paths.Drawables().Draw(img); // α 通道出现
+        paths.Drawables().FillColor(c).Draw(img); // α 通道出现
     } finally {
-        if (!hadAlpha) img.Alpha(AlphaAction.Off);
+        if (!hadA) img.Alpha(AlphaAction.Off);
     }
 }

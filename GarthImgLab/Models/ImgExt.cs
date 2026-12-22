@@ -43,9 +43,9 @@ static class ImgExt {
 
                         var (r1, g1, b1) = f(new(r0, g0, b0));
 
-                        ptr[i] = (u16)Round(r1 * max);
-                        ptr[i + 1] = (u16)Round(g1 * max);
-                        ptr[i + 2] = (u16)Round(b1 * max);
+                        ptr[i] = (u16)(r1 * max + .5);
+                        ptr[i + 1] = (u16)(g1 * max + .5);
+                        ptr[i + 2] = (u16)(b1 * max + .5);
                     }
                 });
         }
