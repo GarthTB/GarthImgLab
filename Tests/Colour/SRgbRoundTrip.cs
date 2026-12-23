@@ -13,22 +13,16 @@ public static class SRgbRoundTrip {
             .Select(static _ => new Tri(Rand.NextDouble(), Rand.NextDouble(), Rand.NextDouble()))
     ];
 
-    [Fact] public static void ViaHsv() => Direct(Hsv.FromSrgb, Hsv.ToSrgb);
-    [Fact] public static void ViaHsl() => Direct(Hsl.FromSrgb, Hsl.ToSrgb);
-    [Fact] public static void ViaCieLChab() => ViaXyz(CieLChab.FromXyz, CieLChab.ToXyz);
-    [Fact] public static void ViaCieLChuv() => ViaXyz(CieLChuv.FromXyz, CieLChuv.ToXyz);
-    [Fact] public static void ViaJzCzhz() => ViaXyz(JzCzhz.FromXyz, JzCzhz.ToXyz);
-    [Fact] public static void ViaOkLCh() => ViaXyz(OkLCh.FromXyz, OkLCh.ToXyz);
-    [Fact] public static void ViaOkLChP() => ViaXyz(OkLChP.FromXyz, OkLChP.ToXyz);
-    [Fact] public static void ViaSUcs() => ViaXyz(SUcs.FromXyz, SUcs.ToXyz);
+    [Fact] public static void ViaHsv() => Check(Space.Get("HSV"));
+    [Fact] public static void ViaHsl() => Check(Space.Get("HSL"));
+    [Fact] public static void ViaCieLChab() => Check(Space.Get("CIELCh(ab)"));
+    [Fact] public static void ViaCieLChuv() => Check(Space.Get("CIELCh(uv)"));
+    [Fact] public static void ViaJzCzhz() => Check(Space.Get("JzCzhz"));
+    [Fact] public static void ViaOkLCh() => Check(Space.Get("OkLCh"));
+    [Fact] public static void ViaOkLChP() => Check(Space.Get("OkLCh+"));
+    [Fact] public static void ViaSUcs() => Check(Space.Get("sUCS"));
 
-    static void Direct(Func<Tri, Tri> fromRgb, Func<Tri, Tri> toRgb) =>
-        Check(p => toRgb(fromRgb(p)));
-
-    static void ViaXyz(Func<Tri, Tri> fromXyz, Func<Tri, Tri> toXyz) =>
-        Check(p => SRgb.FromXyz(toXyz(fromXyz(SRgb.ToXyz(p)))));
-
-    static void Check(Func<Tri, Tri> roundTrip) {
+    static void Check(Space space) {
         var total = Points.Length;
         int badCnt = 0, nanCnt = 0;
         Peak peak = new();
@@ -40,7 +34,7 @@ public static class SRgbRoundTrip {
             static () => (BadCnt: 0, NanCnt: 0, Peak: new Peak()),
             (i, _, local) => {
                 var src = Points[i];
-                var dst = roundTrip(src);
+                var dst = space.ToRgb(space.FromRgb(src));
                 Tri diff = new(dst.C1 - src.C1, dst.C2 - src.C2, dst.C3 - src.C3);
                 var max = diff.Apply(Math.Abs).Max;
                 if (f64.IsNaN(max)) {

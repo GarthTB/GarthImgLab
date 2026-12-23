@@ -8,27 +8,19 @@ public class MaxCLutCtorMock {
     const int Nl = 513, Nh = 2048, Iters = 19;
     const f64 HStep = 360d / Nh;
 
-    readonly Tri _w = SRgb.ToXyz(new(1, 1, 1)),
-        _r = SRgb.ToXyz(new(1, 0, 0)),
-        _b = SRgb.ToXyz(new(0, 0, 1)),
-        _m = SRgb.ToXyz(new(1, 0, 1));
-
-    [Params(0, 1, 2, 3, 4, 5)] public int SpaceId;
+    [Params("CIELCh(ab)", "CIELCh(uv)", "JzCzhz", "OkLCh", "OkLCh+", "sUCS")]
+    public Str SpaceName;
 
     f64 _maxL, _maxC;
-    Func<Tri, Tri> _toXyz = null!;
+    TriFn _toXyz = null!;
 
     [GlobalSetup]
-    public void Setup() =>
-        (_maxL, _maxC, _toXyz) = SpaceId switch {
-            0 => (CieLChab.FromXyz(_w).C1, CieLChab.FromXyz(_b).C2, (Func<Tri, Tri>)CieLChab.ToXyz),
-            1 => (CieLChuv.FromXyz(_w).C1, CieLChuv.FromXyz(_r).C2, CieLChuv.ToXyz),
-            2 => (JzCzhz.FromXyz(_w).C1, JzCzhz.FromXyz(_b).C2, JzCzhz.ToXyz),
-            3 => (OkLCh.FromXyz(_w).C1, OkLCh.FromXyz(_m).C2, OkLCh.ToXyz),
-            4 => (OkLChP.FromXyz(_w).C1, OkLChP.FromXyz(_m).C2, OkLChP.ToXyz),
-            5 => (SUcs.FromXyz(_w).C1, SUcs.FromXyz(_r).C2, SUcs.ToXyz),
-            _ => throw new Never()
-        };
+    public void Setup() {
+        if (Space.Get(SpaceName) is not LChSpace space) throw new Never();
+        _maxL = space.MaxL;
+        _maxC = space.MaxC;
+        _toXyz = space.ToXyz;
+    }
 
     [Benchmark(Baseline = true)]
     public f32[] SerElm() {
@@ -137,7 +129,7 @@ public class MaxCLutCtorMock {
         }
     }
 
-    static f64 Bisect(f64 l, f64 h, f64 maxC, Func<Tri, Tri> toXyz) {
+    static f64 Bisect(f64 l, f64 h, f64 maxC, TriFn toXyz) {
         f64 lo = 0, hi = maxC;
         for (var i = 0; i < Iters; i++) {
             var c = .5 * (lo + hi);
