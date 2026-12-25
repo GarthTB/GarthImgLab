@@ -13,16 +13,18 @@ public static class SRgbRoundTrip {
             .Select(static _ => new Tri(Rand.NextDouble(), Rand.NextDouble(), Rand.NextDouble()))
     ];
 
-    [Fact] public static void ViaHsv() => Check(Space.Get("HSV"));
-    [Fact] public static void ViaHsl() => Check(Space.Get("HSL"));
-    [Fact] public static void ViaCieLChab() => Check(Space.Get("CIELCh(ab)"));
-    [Fact] public static void ViaCieLChuv() => Check(Space.Get("CIELCh(uv)"));
-    [Fact] public static void ViaJzCzhz() => Check(Space.Get("JzCzhz"));
-    [Fact] public static void ViaOkLCh() => Check(Space.Get("OkLCh"));
-    [Fact] public static void ViaOkLChP() => Check(Space.Get("OkLCh+"));
-    [Fact] public static void ViaSUcs() => Check(Space.Get("sUCS"));
+    [Fact] public static void ViaHsv() => Check(Hsv.Name);
+    [Fact] public static void ViaHsl() => Check(Hsl.Name);
+    [Fact] public static void ViaCieLChab() => Check(CieLChab.Name);
+    [Fact] public static void ViaCieLChuv() => Check(CieLChuv.Name);
+    [Fact] public static void ViaJzCzhz() => Check(JzCzhz.Name);
+    [Fact] public static void ViaOkLCh() => Check(OkLCh.Name);
+    [Fact] public static void ViaOkLChP() => Check(OkLChP.Name);
+    [Fact] public static void ViaSUcs() => Check(SUcs.Name);
 
-    static void Check(Space space) {
+    static void Check(Str spaceName) {
+        var space = Space.Get(spaceName);
+
         var total = Points.Length;
         int badCnt = 0, nanCnt = 0;
         Peak peak = new();
@@ -34,14 +36,16 @@ public static class SRgbRoundTrip {
             static () => (BadCnt: 0, NanCnt: 0, Peak: new Peak()),
             (i, _, local) => {
                 var src = Points[i];
-                var dst = space.ToRgb(space.FromRgb(src));
+                var dst = space.ToSRgb(space.FromSRgb(src));
                 Tri diff = new(dst.C1 - src.C1, dst.C2 - src.C2, dst.C3 - src.C3);
                 var max = diff.Apply(Math.Abs).Max;
+
                 if (f64.IsNaN(max)) {
                     local.BadCnt++;
                     local.NanCnt++;
                     return local;
                 }
+
                 if (max > Th) local.BadCnt++;
                 if (max > local.Peak.Max) local.Peak = (src, dst, max);
                 return local;

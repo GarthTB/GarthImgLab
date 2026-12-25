@@ -2,13 +2,13 @@ namespace GarthImgLab.Colour;
 
 using static Math;
 
-delegate Tri TriFn(Tri t);
-
 readonly record struct Tri(f64 C1, f64 C2, f64 C3) {
     public f64 Min => Min(C1, Min(C2, C3));
     public f64 Max => Max(C1, Max(C2, C3));
     public Tri Apply(Func<f64, f64> f) => new(f(C1), f(C2), f(C3));
 }
+
+delegate Tri TriOp(Tri t);
 
 readonly record struct Mat(
     f64 M11,

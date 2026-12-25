@@ -4,6 +4,7 @@ using static Math;
 
 /// <summary> DOI: 10.1364/OE.25.015131 </summary>
 static class JzCzhz {
+    public const Str Name = "JzCzhz";
     public static readonly Tri MaxCRgb = new(0, 0, 1);
 
     public static Tri FromXyz(Tri xyz) {

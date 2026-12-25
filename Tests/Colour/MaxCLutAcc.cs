@@ -13,17 +13,17 @@ public static class MaxCLutAcc {
             .Select(static _ => new Tri(Rand.NextDouble(), Rand.NextDouble(), Rand.NextDouble()))
     ];
 
-    [Fact] public static void OfCieLChab() => Check(Space.Get("CIELCh(ab)"));
-    [Fact] public static void OfCieLChuv() => Check(Space.Get("CIELCh(uv)"));
-    [Fact] public static void OfJzCzhz() => Check(Space.Get("JzCzhz"));
-    [Fact] public static void OfOkLCh() => Check(Space.Get("OkLCh"));
-    [Fact] public static void OfOkLChP() => Check(Space.Get("OkLCh+"));
-    [Fact] public static void OfSUcs() => Check(Space.Get("sUCS"));
+    [Fact] public static void OfCieLChab() => Check(CieLChab.Name);
+    [Fact] public static void OfCieLChuv() => Check(CieLChuv.Name);
+    [Fact] public static void OfJzCzhz() => Check(JzCzhz.Name);
+    [Fact] public static void OfOkLCh() => Check(OkLCh.Name);
+    [Fact] public static void OfOkLChP() => Check(OkLChP.Name);
+    [Fact] public static void OfSUcs() => Check(SUcs.Name);
 
-    static void Check(Space space) {
-        if (space is not LChSpace s) throw new Never();
+    static void Check(Str spaceName) {
+        var space = (LChSpace)Space.Get(spaceName);
 
-        var th = Th * s.MaxC;
+        var th = Th * space.MaxC;
         var total = Points.Length;
         int loCnt = 0, hiCnt = 0;
         Peak loPeak = new(), hiPeak = new();
@@ -34,11 +34,11 @@ public static class MaxCLutAcc {
             total,
             static () => (LoCnt: 0, HiCnt: 0, LoPeak: new Peak(), HiPeak: new Peak()),
             (i, _, local) => {
-                var (l, _, h) = s.FromRgb(Points[i]);
-                var lutC = s.MaxCAt(l, h);
-                var refC = RefMaxC.Solve(l, h, s.MaxL, s.MaxC, s.ToXyz);
-
+                var (l, _, h) = space.FromSRgb(Points[i]);
+                var lutC = space.MaxCAt(l, h);
+                var refC = RefMaxC.Solve(l, h, space.MaxL, space.MaxC, space.ToXyz);
                 var diff = lutC - refC;
+
                 if (diff < -th) local.LoCnt++;
                 if (diff > th) local.HiCnt++;
                 if (diff < local.LoPeak.Diff) local.LoPeak = (lutC, refC, diff, l, h);
@@ -54,8 +54,8 @@ public static class MaxCLutAcc {
                 }
             });
 
-        (f64 Peak, f64 Ratio) lo = (loPeak.Diff / s.MaxC, (f64)loCnt / total);
-        (f64 Peak, f64 Ratio) hi = (hiPeak.Diff / s.MaxC, (f64)hiCnt / total);
+        (f64 Peak, f64 Ratio) lo = (loPeak.Diff / space.MaxC, (f64)loCnt / total);
+        (f64 Peak, f64 Ratio) hi = (hiPeak.Diff / space.MaxC, (f64)hiCnt / total);
         Assert.True(lo.Peak >= -Peak && hi.Peak <= Peak && lo.Ratio + hi.Ratio <= Ratio, GenMsg());
 
         Str GenMsg() =>
@@ -79,7 +79,7 @@ public static class MaxCLutAcc {
 file static class RefMaxC {
     const int Steps = 32, Iters = 14;
 
-    public static f64 Solve(f64 l, f64 h, f64 maxL, f64 maxC, TriFn toXyz) {
+    public static f64 Solve(f64 l, f64 h, f64 maxL, f64 maxC, TriOp toXyz) {
         if (l <= 0 || maxL <= l) return 0;
 
         var cStep = maxC / Steps;
@@ -87,14 +87,14 @@ file static class RefMaxC {
         return Bisect(hi - cStep, hi, l, h, toXyz);
     }
 
-    static f64 FirstOut(f64 step, f64 max, f64 l, f64 h, TriFn toXyz) {
+    static f64 FirstOut(f64 step, f64 max, f64 l, f64 h, TriOp toXyz) {
         for (var c = step; c < max; c += step)
             if (!LinSRgb.Contains(toXyz(new(l, c, h))))
                 return c;
         return max;
     }
 
-    static f64 Bisect(f64 lo, f64 hi, f64 l, f64 h, TriFn toXyz) {
+    static f64 Bisect(f64 lo, f64 hi, f64 l, f64 h, TriOp toXyz) {
         for (var i = 0; i < Iters; i++) {
             var c = .5 * (lo + hi);
             if (LinSRgb.Contains(toXyz(new(l, c, h))))

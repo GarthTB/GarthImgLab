@@ -4,6 +4,8 @@ using static Math;
 
 /// <summary> DOI: 10.1364/OE.510196 </summary>
 static class SUcs {
+    public const Str Name = "sUCS";
+
     static readonly Mat UnadaptedXyzToLms = new(
         .4002,
         .7075,

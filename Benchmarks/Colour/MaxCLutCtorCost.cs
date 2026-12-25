@@ -7,19 +7,19 @@ using GarthImgLab.Colour;
 public class MaxCLutCtorCost {
     [Params(5, 6, 7, 8, 9, 10, 11, 12)] public int Lvl;
 
-    [Params("CIELCh(ab)", "CIELCh(uv)", "JzCzhz", "OkLCh", "OkLCh+", "sUCS")]
+    [Params(CieLChab.Name, CieLChuv.Name, JzCzhz.Name, OkLCh.Name, OkLChP.Name, SUcs.Name)]
     public Str SpaceName;
 
     f64 _maxL, _maxC;
     int _nl, _nh, _iters;
-    TriFn _toXyz = null!;
+    TriOp _toXyz = null!;
 
     [GlobalSetup]
     public void Setup() {
         _nl = (1 << Lvl) + 1;
         _nh = 1 << (Lvl + 2);
         _iters = 2 * Lvl + 1;
-        if (Space.Get(SpaceName) is not LChSpace space) throw new Never();
+        var space = (LChSpace)Space.Get(SpaceName);
         _maxL = space.MaxL;
         _maxC = space.MaxC;
         _toXyz = space.ToXyz;
@@ -47,7 +47,7 @@ public class MaxCLutCtorCost {
         }
     }
 
-    static f64 Bisect(f64 l, f64 h, f64 maxC, TriFn toXyz, f64 iters) {
+    static f64 Bisect(f64 l, f64 h, f64 maxC, TriOp toXyz, f64 iters) {
         f64 lo = 0, hi = maxC;
         for (var i = 0; i < iters; i++) {
             var c = .5 * (lo + hi);

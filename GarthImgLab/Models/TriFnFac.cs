@@ -7,7 +7,7 @@ static class TriFnFac {
     public static Effect Mix(Mat rgbToRgb) =>
         rgbToRgb.IsIdentity
             ? new Effect()
-            : (TriFn)(rgb => (rgbToRgb * rgb.Apply(SRgb.Decode)).Apply(SRgb.EncodeClamp));
+            : (TriOp)(rgb => (rgbToRgb * rgb.Apply(SRgb.Decode)).Apply(SRgb.EncodeClamp));
 
     public static Effect Saturate(Space space, f64 amount, bool hard, bool mask) {
         if (amount is < -1 or 0 or > 1) return new();
@@ -25,7 +25,7 @@ static class TriFnFac {
             _ => throw new Never()
         };
 
-        return (TriFn)((space, mask) switch {
+        return (TriOp)((space, mask) switch {
             (CylSpace s, false) => rgb => {
                 if (rgb is (0, 0, 0) or (1, 1, 1)) return rgb;
 

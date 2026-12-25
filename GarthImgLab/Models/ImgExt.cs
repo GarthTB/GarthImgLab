@@ -7,17 +7,17 @@ using ImageMagick;
 static class ImgExt {
     extension(Img img) {
         public void ToThumb(int maxPx, CT ct) {
-            var w = img.Width;
-            var scale = Math.Sqrt(maxPx / ((f64)w * img.Height));
+            f64 w = img.Width;
+            var scale = Math.Sqrt(maxPx / (w * img.Height));
 
-            var tgtW = (u32)Math.Round(scale * w);
+            var tgtW = Math.Round(scale * w);
             if (tgtW >= w) return;
 
             ct.ThrowIfCancellationRequested();
-            img.Resize(tgtW, 0, FilterType.RobidouxSharp);
+            img.Resize((u32)tgtW, 0, FilterType.RobidouxSharp);
         }
 
-        public unsafe void Apply(TriFn f, CT ct) {
+        public unsafe void Apply(TriOp f, CT ct) {
             if (img.ColorSpace != ColorSpace.sRGB)
                 throw new InvalidOperationException("不支持此色空间；应为 sRGB");
 

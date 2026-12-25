@@ -5,6 +5,7 @@ using static Polar;
 
 /// <summary> ISO/CIE 11664-4:2019 </summary>
 static class CieLChab {
+    public const Str Name = "CIELCh(ab)";
     public static readonly Tri MaxCRgb = new(0, 0, 1);
 
     public static Tri FromXyz(Tri xyz) {
@@ -22,6 +23,7 @@ static class CieLChab {
 
 /// <summary> ISO/CIE 11664-5:2024 </summary>
 static class CieLChuv {
+    public const Str Name = "CIELCh(uv)";
     public static readonly Tri MaxCRgb = new(1, 0, 0);
 
     public static Tri FromXyz(Tri xyz) {

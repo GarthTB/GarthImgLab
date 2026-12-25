@@ -2,7 +2,9 @@ namespace GarthImgLab.Colour;
 
 /// <summary> DOI: 10.1145/965139.807361 </summary>
 static class Hsv {
-    public static Tri FromSrgb(Tri rgb) {
+    public const Str Name = "HSV";
+
+    public static Tri FromSRgb(Tri rgb) {
         var max = rgb.Max;
         var c = max - rgb.Min;
         if (c == 0) return new(0, 0, max);
@@ -11,7 +13,7 @@ static class Hsv {
         return new(h, c / max, max);
     }
 
-    public static Tri ToSrgb(Tri hsv) {
+    public static Tri ToSRgb(Tri hsv) {
         var (h, s, v) = hsv;
         var c = v * s;
         return Hue.ToRgb(h, c, v - c);
@@ -20,7 +22,9 @@ static class Hsv {
 
 /// <summary> DOI: 10.1145/800248.807362 </summary>
 static class Hsl {
-    public static Tri FromSrgb(Tri rgb) {
+    public const Str Name = "HSL";
+
+    public static Tri FromSRgb(Tri rgb) {
         var min = rgb.Min;
         var max = rgb.Max;
         var c = max - min;
@@ -32,7 +36,7 @@ static class Hsl {
         return new(h, s, l);
     }
 
-    public static Tri ToSrgb(Tri hsl) {
+    public static Tri ToSRgb(Tri hsl) {
         var (h, s, l) = hsl;
         var c = 2 * Math.Min(l, 1 - l) * s;
         return Hue.ToRgb(h, c, l - .5 * c);
@@ -43,7 +47,7 @@ file static class Hue {
     public static f64 FromRgb(Tri rgb, f64 max, f64 c) {
         var (r, g, b) = rgb;
         var h = max switch {
-            _ when max == r => (g - b) / c, _ when max == g => (b - r) / c + 2, _ => (r - g) / c + 4
+            _ when max <= r => (g - b) / c, _ when max <= g => (b - r) / c + 2, _ => (r - g) / c + 4
         };
         return Polar.NormHue(60 * h);
     }

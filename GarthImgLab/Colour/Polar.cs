@@ -23,7 +23,7 @@ static class Polar {
     public static f64 NormHue(f64 h) {
         h %= 360;
         if (h < 0) h += 360; // 360 出现
-        if (h == 360) return 0; // 360 -> 0
+        if (h >= 360) return 0; // 360 -> 0
         return h;
     }
 }

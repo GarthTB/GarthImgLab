@@ -190,8 +190,8 @@ public class ImgApplyMock {
         var g0 = p[i + 1] * Norm;
         var b0 = p[i + 2] * Norm;
 
-        var (h, s, v) = Hsv.FromSrgb(new(r0, g0, b0));
-        var (r1, g1, b1) = Hsv.ToSrgb(new(h, 1 - s, v));
+        var (h, s, v) = Hsv.FromSRgb(new(r0, g0, b0));
+        var (r1, g1, b1) = Hsv.ToSRgb(new(h, 1 - s, v));
 
         p[i] = (u16)Math.Round(r1 * Max);
         p[i + 1] = (u16)Math.Round(g1 * Max);

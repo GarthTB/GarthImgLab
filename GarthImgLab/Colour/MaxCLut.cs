@@ -4,7 +4,7 @@ static class MaxCLut {
     const int Nl = 513, Nh = 2048, CSteps = 32, Iters = 14;
     const f64 HStep = 360d / Nh;
 
-    public static f32[] Build(f64 maxL, f64 maxC, TriFn toXyz) {
+    public static f32[] Build(f64 maxL, f64 maxC, TriOp toXyz) {
         var lStep = maxL / (Nl - 1);
         var cStep = maxC / CSteps;
         var lut = new f32[Nl * Nh];
@@ -22,7 +22,7 @@ static class MaxCLut {
         }
     }
 
-    public static f64 BiLerp(this f32[] lut, f64 normL, f64 h) {
+    public static f64 BiLerp(f32[] lut, f64 normL, f64 h) {
         if (normL is <= 0 or >= 1) return 0;
 
         var x = normL * (Nl - 1);
@@ -47,14 +47,14 @@ static class MaxCLut {
         return v0 + (v1 - v0) * t;
     }
 
-    static f64 FirstOut(f64 step, f64 max, f64 l, f64 h, TriFn toXyz) {
+    static f64 FirstOut(f64 step, f64 max, f64 l, f64 h, TriOp toXyz) {
         for (var c = step; c < max; c += step)
             if (!LinSRgb.Contains(toXyz(new(l, c, h))))
                 return c;
         return max;
     }
 
-    static f64 Bisect(f64 lo, f64 hi, f64 l, f64 h, TriFn toXyz) {
+    static f64 Bisect(f64 lo, f64 hi, f64 l, f64 h, TriOp toXyz) {
         for (var i = 0; i < Iters; i++) {
             var c = .5 * (lo + hi);
             if (LinSRgb.Contains(toXyz(new(l, c, h))))

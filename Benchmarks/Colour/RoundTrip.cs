@@ -29,7 +29,7 @@ public class RoundTrip {
     public f64 ViaHsv() {
         var sum = 0d;
         foreach (var rgb in _points) {
-            var (r, g, b) = Hsv.ToSrgb(Hsv.FromSrgb(rgb));
+            var (r, g, b) = Hsv.ToSRgb(Hsv.FromSRgb(rgb));
             sum += r + g + b;
         }
         return sum;
@@ -39,7 +39,7 @@ public class RoundTrip {
     public f64 ViaHsl() {
         var sum = 0d;
         foreach (var rgb in _points) {
-            var (r, g, b) = Hsl.ToSrgb(Hsl.FromSrgb(rgb));
+            var (r, g, b) = Hsl.ToSRgb(Hsl.FromSRgb(rgb));
             sum += r + g + b;
         }
         return sum;

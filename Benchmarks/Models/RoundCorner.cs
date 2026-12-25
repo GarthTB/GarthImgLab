@@ -29,6 +29,7 @@ public class RoundCorner {
             _settings = new(W, H, StorageType.Quantum, "RGB");
             return;
         }
+
         _data = new u16[W * H * 4];
         for (var i = 0; i < _data.Length; i++) _data[i] = (u16)_rand.Next(Quantum.Max + 1);
         for (var i = 3; i < _data.Length; i += 4) _data[i] = Quantum.Max;

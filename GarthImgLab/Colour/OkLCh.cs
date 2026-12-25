@@ -2,6 +2,7 @@ namespace GarthImgLab.Colour;
 
 /// <summary> https://bottosson.github.io/posts/oklab/ </summary>
 static class OkLCh {
+    public const Str Name = "OkLCh";
     public static readonly Tri MaxCRgb = new(1, 0, 1);
 
     public static Tri FromXyz(Tri xyz) {

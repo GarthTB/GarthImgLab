@@ -8,15 +8,15 @@ public class MaxCLutCtorMock {
     const int Nl = 513, Nh = 2048, Iters = 19;
     const f64 HStep = 360d / Nh;
 
-    [Params("CIELCh(ab)", "CIELCh(uv)", "JzCzhz", "OkLCh", "OkLCh+", "sUCS")]
+    [Params(CieLChab.Name, CieLChuv.Name, JzCzhz.Name, OkLCh.Name, OkLChP.Name, SUcs.Name)]
     public Str SpaceName;
 
     f64 _maxL, _maxC;
-    TriFn _toXyz = null!;
+    TriOp _toXyz = null!;
 
     [GlobalSetup]
     public void Setup() {
-        if (Space.Get(SpaceName) is not LChSpace space) throw new Never();
+        var space = (LChSpace)Space.Get(SpaceName);
         _maxL = space.MaxL;
         _maxC = space.MaxC;
         _toXyz = space.ToXyz;
@@ -129,7 +129,7 @@ public class MaxCLutCtorMock {
         }
     }
 
-    static f64 Bisect(f64 l, f64 h, f64 maxC, TriFn toXyz) {
+    static f64 Bisect(f64 l, f64 h, f64 maxC, TriOp toXyz) {
         f64 lo = 0, hi = maxC;
         for (var i = 0; i < Iters; i++) {
             var c = .5 * (lo + hi);
