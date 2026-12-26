@@ -35,7 +35,7 @@ public static class MaxCLutAcc {
             static () => (LoCnt: 0, HiCnt: 0, LoPeak: new Peak(), HiPeak: new Peak()),
             (i, _, local) => {
                 var (l, _, h) = space.FromSRgb(Points[i]);
-                var lutC = space.MaxCAt(l, h);
+                var lutC = space.GetMaxC(l, h);
                 var refC = RefMaxC.Solve(l, h, space.MaxL, space.MaxC, space.ToXyz);
                 var diff = lutC - refC;
 
@@ -56,7 +56,7 @@ public static class MaxCLutAcc {
 
         (f64 Peak, f64 Ratio) lo = (loPeak.Diff / space.MaxC, (f64)loCnt / total);
         (f64 Peak, f64 Ratio) hi = (hiPeak.Diff / space.MaxC, (f64)hiCnt / total);
-        Assert.True(lo.Peak >= -Peak && hi.Peak <= Peak && lo.Ratio + hi.Ratio <= Ratio, GenMsg());
+        Assert.True(-Peak <= lo.Peak && hi.Peak <= Peak && lo.Ratio + hi.Ratio <= Ratio, GenMsg());
 
         Str GenMsg() =>
             $"输入点数  {total}\n\n"

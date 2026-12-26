@@ -20,7 +20,7 @@ Dictionary<int, decimal> sMap = new(531);
 foreach (var cols in File.ReadLines(d65).Select(static line => line.Split(',')))
     sMap[int.Parse(cols[0])] = Dec(cols[1]);
 
-var sum = new decimal[3];
+var sum = (stackalloc decimal[3]);
 foreach (var cols in File.ReadLines(obs).Select(static line => line.Split(','))) {
     var wl = int.Parse(cols[0]);
     if (wl is < lo or > hi) continue;

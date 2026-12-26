@@ -47,7 +47,10 @@ file static class Hue {
     public static f64 FromRgb(Tri rgb, f64 max, f64 c) {
         var (r, g, b) = rgb;
         var h = max switch {
-            _ when max <= r => (g - b) / c, _ when max <= g => (b - r) / c + 2, _ => (r - g) / c + 4
+            _ when max <= r => (g - b) / c,
+            _ when max <= g => (b - r) / c + 2,
+            _ when max <= b => (r - g) / c + 4,
+            _ => throw new Never()
         };
         return Polar.NormHue(60 * h);
     }
@@ -61,7 +64,8 @@ file static class Hue {
             < 3 => (0, c, x),
             < 4 => (0, x, c),
             < 5 => (x, 0, c),
-            _ => (c, 0, x)
+            < 6 => (c, 0, x),
+            _ => throw new Never()
         };
         return new(r + min, g + min, b + min);
     }

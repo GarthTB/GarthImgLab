@@ -8,7 +8,7 @@ public class MaxCLutCtorCost {
     [Params(5, 6, 7, 8, 9, 10, 11, 12)] public int Lvl;
 
     [Params(CieLChab.Name, CieLChuv.Name, JzCzhz.Name, OkLCh.Name, OkLChP.Name, SUcs.Name)]
-    public Str SpaceName;
+    public Str SpaceName = null!;
 
     f64 _maxL, _maxC;
     int _nl, _nh, _iters;

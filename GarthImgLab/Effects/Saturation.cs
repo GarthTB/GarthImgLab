@@ -9,38 +9,58 @@ static class Saturation {
     public static TriOp? Create(Space space, f64 amount, bool hard, bool mask) {
         if (amount is < -1 or 0 or > 1) return null;
 
-        var c = 1 + amount;
-        var p = Pow(2 * E, -amount);
-        Func<f64, f64> transfer = (amount, hard) switch {
-            (< 0, true) => sat => c * sat,
-            (< 0, _) or (> 0, true) => sat => Pow(sat, p),
-            (> 0, _) => sat => {
-                var t = 1 - sat;
-                var tp = Pow(t, 2.8526749696370415);
-                return sat + amount * 2 * t * (1 - tp) / (2 - tp);
-            },
+        var k = 1 + amount;
+        var exp = Pow(2 * E, -amount);
+        Func<f64, f64> gain = (amount, hard) switch {
+            (< 0, true) => LinGain,
+            (< 0, false) or (> 0, true) => PowGain,
+            (> 0, false) => SmoothGain,
             _ => throw new Never()
         };
 
-        return space switch {
-            CylSpace s => rgb => {
+        return (space, mask) switch {
+            (CylSpace s, false) => rgb => {
                 if (rgb is (0, 0, 0) or (1, 1, 1)) return rgb;
 
-                var (c1, sat0, c3) = s.FromSRgb(rgb);
-                var sat = transfer(sat0);
-                if (mask) sat = sat0 + (sat - sat0) * GetMask(rgb);
-                return s.ToSRgb(new(c1, sat, c3));
+                var (h, sat0, c3) = s.FromSRgb(rgb);
+                var sat = gain(sat0);
+                return s.ToSRgb(new(h, sat, c3));
             },
-            LChSpace s => rgb => {
+            (CylSpace s, true) => rgb => {
                 if (rgb is (0, 0, 0) or (1, 1, 1)) return rgb;
 
-                var (c1, sat0, c3) = s.FromSRgb(rgb);
-                var den = Max(sat0, s.MaxCAt(c1, c3));
-                var sat = transfer(sat0 / den) * den;
-                if (mask) sat = sat0 + (sat - sat0) * GetMask(rgb);
-                return s.ToSRgb(new(c1, sat, c3));
+                var (h, sat0, c3) = s.FromSRgb(rgb);
+                var sat = gain(sat0);
+                sat = sat0 + (sat - sat0) * GetMask(rgb);
+                return s.ToSRgb(new(h, sat, c3));
+            },
+            (LChSpace s, false) => rgb => {
+                if (rgb is (0, 0, 0) or (1, 1, 1)) return rgb;
+
+                var (l, c0, h) = s.FromSRgb(rgb);
+                var den = Max(c0, s.GetMaxC(l, h));
+                var c = gain(c0 / den) * den;
+                return s.ToSRgb(new(l, c, h));
+            },
+            (LChSpace s, true) => rgb => {
+                if (rgb is (0, 0, 0) or (1, 1, 1)) return rgb;
+
+                var (l, c0, h) = s.FromSRgb(rgb);
+                var den = Max(c0, s.GetMaxC(l, h));
+                var c = gain(c0 / den) * den;
+                c = c0 + (c - c0) * GetMask(rgb);
+                return s.ToSRgb(new(l, c, h));
             }
         };
+
+        f64 LinGain(f64 c) => k * c;
+        f64 PowGain(f64 c) => Pow(c, exp);
+
+        f64 SmoothGain(f64 c) {
+            var t = 1 - c;
+            var tp = Pow(t, 2.8526749696370415);
+            return c + amount * 2 * t * (1 - tp) / (2 - tp);
+        }
     }
 
     static f64 GetMask(Tri rgb) {

@@ -9,7 +9,7 @@ public class MaxCLutCtorMock {
     const f64 HStep = 360d / Nh;
 
     [Params(CieLChab.Name, CieLChuv.Name, JzCzhz.Name, OkLCh.Name, OkLChP.Name, SUcs.Name)]
-    public Str SpaceName;
+    public Str SpaceName = null!;
 
     f64 _maxL, _maxC;
     TriOp _toXyz = null!;

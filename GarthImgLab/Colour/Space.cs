@@ -29,24 +29,22 @@ sealed class CylSpace(Str name, TriOp fromSRgb, TriOp toSRgb): Space {
 
 sealed class LChSpace: Space {
     public readonly f64 MaxL, MaxC;
-    readonly TriOp _fromXyz, _toXyz, _fromSRgb, _toSRgb;
+    readonly TriOp _fromXyz, _toXyz;
     readonly Lazy<f32[]> _maxCLut;
 
     public LChSpace(Str name, TriOp fromXyz, TriOp toXyz, Tri maxCRgb) {
         Name = name;
         _fromXyz = fromXyz;
         _toXyz = toXyz;
-        _fromSRgb = rgb => fromXyz(SRgb.ToXyz(rgb));
-        _toSRgb = lch => SRgb.FromXyz(toXyz(lch));
-        MaxL = _fromSRgb(new(1, 1, 1)).C1;
-        MaxC = _fromSRgb(maxCRgb).C2;
+        MaxL = FromSRgb(new(1, 1, 1)).C1;
+        MaxC = FromSRgb(maxCRgb).C2;
         _maxCLut = new(() => MaxCLut.Build(MaxL, MaxC, toXyz));
     }
 
     protected override Str Name { get; }
-    public override Tri FromSRgb(Tri rgb) => _fromSRgb(rgb);
-    public override Tri ToSRgb(Tri t) => _toSRgb(t);
-    public Tri FromXyz(Tri rgb) => _fromXyz(rgb);
-    public Tri ToXyz(Tri tri) => _toXyz(tri);
-    public f64 MaxCAt(f64 l, f64 h) => MaxCLut.BiLerp(_maxCLut.Value, l / MaxL, h);
+    public override Tri FromSRgb(Tri rgb) => _fromXyz(SRgb.ToXyz(rgb));
+    public override Tri ToSRgb(Tri t) => SRgb.FromXyz(_toXyz(t));
+    public Tri FromXyz(Tri xyz) => _fromXyz(xyz);
+    public Tri ToXyz(Tri lch) => _toXyz(lch);
+    public f64 GetMaxC(f64 l, f64 h) => MaxCLut.BiLerp(_maxCLut.Value, l / MaxL, h);
 }

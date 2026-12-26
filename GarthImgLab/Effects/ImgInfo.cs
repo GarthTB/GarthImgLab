@@ -1,11 +1,12 @@
-namespace GarthImgLab.Models;
+namespace GarthImgLab.Effects;
 
 using System.Collections.Immutable;
 using System.Globalization;
 using ImageMagick;
+using static System.Globalization.CultureInfo;
 using static ImageMagick.ExifTag;
 
-union ImgInfoKey(Str, Extractor);
+union ImgInfo(Str, Extractor);
 
 sealed record Extractor(Str Name, Func<IExifProfile, Str?> GetExif, Func<Img, Str?> GetAttr) {
     static readonly ImmutableArray<Extractor> All = [
@@ -81,15 +82,12 @@ file static class ImgAttr {
             (img.GetAttribute("exif:FNumber") ?? img.GetAttribute("dng:f.number")).ToF64()
             ?.FmtFNumber();
 
-        public Str? GetIso() =>
-            int.TryParsePartial(
-                img.GetAttribute("exif:ISOSpeedRatings") ?? img.GetAttribute("dng:iso.setting"),
-                NumberStyles.Any,
-                CultureInfo.InvariantCulture,
-                out var v,
-                out _)
+        public Str? GetIso() {
+            var s = img.GetAttribute("exif:ISOSpeedRatings") ?? img.GetAttribute("dng:iso.setting");
+            return int.TryParsePartial(s, NumberStyles.Any, InvariantCulture, out var v, out _)
                 ? Fmt.FmtIso(v)
                 : null;
+        }
 
         public Str? GetDateTime() =>
             (img.GetAttribute("exif:DateTimeOriginal") ?? img.GetAttribute("dng:create.date"))
@@ -140,7 +138,7 @@ file static class Fmt {
             };
 
         public f64? ToF64() =>
-            f64.TryParsePartial(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var v, out _)
+            f64.TryParsePartial(s, NumberStyles.Any, InvariantCulture, out var v, out _)
                 ? v
                 : null;
     }

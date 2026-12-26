@@ -9,7 +9,7 @@ using static ImageMagick.MagickColors;
 using static Math;
 using Sample = (int X, int Y, bool IsCorner);
 
-public static class RoundCornerImpl {
+public static class RoundCornerCore {
     const int W = 80, H = 60;
     const f64 D = 1.3; // 邻域样本距离（避开抗锯齿）
     static readonly Str[] CornerHexes = ["#26AF", "#26AA", "#26A5"]; // α=0 绕过
@@ -69,6 +69,9 @@ public static class RoundCornerImpl {
             yield break;
         }
 
+        u16[] colourVal = [colour.R, colour.G, colour.B];
+        char[] chName = ['R', 'G', 'B'];
+
         using var px = img.GetPixels();
         foreach (var (x, y, isCorner) in samples) {
             var i = (y * W + x) * chCnt;
@@ -88,22 +91,13 @@ public static class RoundCornerImpl {
 
         Str CheckPx(u16[] src, u16[] actual, bool isCorner) {
             var msg = "";
-
             for (var i = 0; i < 3; i++) {
-                var cornerVal = i switch {
-                    0 => colour.R, 1 => colour.G, 2 => colour.B, _ => throw new Never()
-                };
                 var refVal = isCorner
-                    ? RefVal(src[i], cornerVal)
+                    ? RefVal(src[i], colourVal[i])
                     : src[i];
-                if (actual[i] == refVal) continue;
-
-                var chName = i switch { 0 => 'R', 1 => 'G', 2 => 'B', _ => throw new Never() };
-                msg += $"{chName} 期望 {refVal}，实际 {actual[i]}\n";
+                if (actual[i] != refVal) msg += $"{chName[i]} 期望 {refVal}，实际 {actual[i]}\n";
             }
-
             if (hasA && actual[3] != src[3]) msg += $"α 期望 {src[3]}，实际 {actual[3]}\n";
-
             return msg;
         }
 
@@ -327,10 +321,12 @@ file static class Impls {
 
     public static void DrawPaths(Img img, MagickColor c, f64 r) {
         u32 w = img.Width, h = img.Height;
-        Paths paths = new();
-        foreach (var (x, y, dirX, dirY) in new[] {
+        var corners = (stackalloc[] {
             (-.5, -.5, 1, 1), (w - .5, -.5, -1, 1), (w - .5, h - .5, -1, -1), (-.5, h - .5, 1, -1)
-        }) {
+        });
+
+        Paths paths = new();
+        foreach (var (x, y, dirX, dirY) in corners) {
             PathArc arc = new(x, y + dirY * r, r, r, 0, false, dirX * dirY < 0);
             paths.MoveToAbs(x + dirX * r, y).ArcAbs(arc).LineToAbs(x, y).Close();
         }
