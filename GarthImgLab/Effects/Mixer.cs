@@ -2,11 +2,12 @@ namespace GarthImgLab.Effects;
 
 using Colour;
 
-static class Mixer {
+sealed record Mixer(Mat RgbToRgb): PxEffect {
     public const Str Name = "通道混合";
 
-    public static TriOp? Create(Mat rgbToRgb) =>
-        rgbToRgb.IsIdentity
-            ? null
-            : rgb => (rgbToRgb * rgb.Apply(SRgb.Decode)).Apply(SRgb.EncodeClamp);
+    public override bool IsNoOp => RgbToRgb.IsIdentity;
+    public override bool IsValid => true;
+
+    public override Tri Apply(Tri rgb) =>
+        (RgbToRgb * rgb.Apply(SRgb.Decode)).Apply(SRgb.EncodeClamp);
 }

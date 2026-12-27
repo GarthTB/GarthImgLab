@@ -3,12 +3,12 @@ namespace GarthImgLab.Effects;
 using Colour;
 using static Math;
 
-static class Saturation {
+sealed record Saturation: PxEffect {
     public const Str Name = "饱和度";
 
-    public static TriOp? Create(Space space, f64 amount, bool hard, bool mask) {
-        if (amount is < -1 or 0 or > 1) return null;
+    readonly TriOp _apply;
 
+    public Saturation(Space space, f64 amount, bool hard, bool mask) {
         var k = 1 + amount;
         var exp = Pow(2 * E, -amount);
         Func<f64, f64> gain = (amount, hard) switch {
@@ -18,7 +18,7 @@ static class Saturation {
             _ => throw new Never()
         };
 
-        return (space, mask) switch {
+        _apply = (space, mask) switch {
             (CylSpace s, false) => rgb => {
                 if (rgb is (0, 0, 0) or (1, 1, 1)) return rgb;
 
@@ -53,6 +53,13 @@ static class Saturation {
             }
         };
 
+        Space = space;
+        Amount = amount;
+        Hard = hard;
+        Mask = mask;
+        IsNoOp = amount == 0;
+        IsValid = amount is >= -1 and <= 1;
+
         f64 LinGain(f64 c) => k * c;
         f64 PowGain(f64 c) => Pow(c, exp);
 
@@ -62,6 +69,14 @@ static class Saturation {
             return c + amount * 2 * t * (1 - tp) / (2 - tp);
         }
     }
+
+    public Space Space { get; }
+    public f64 Amount { get; }
+    public bool Hard { get; }
+    public bool Mask { get; }
+    public override bool IsNoOp { get; }
+    public override bool IsValid { get; }
+    public override Tri Apply(Tri rgb) => _apply(rgb);
 
     static f64 GetMask(Tri rgb) {
         var d = Min(rgb.Min, 1 - rgb.Max);

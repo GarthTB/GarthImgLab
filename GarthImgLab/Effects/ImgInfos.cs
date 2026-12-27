@@ -6,10 +6,10 @@ using ImageMagick;
 using static System.Globalization.CultureInfo;
 using static ImageMagick.ExifTag;
 
-union ImgInfo(Str, Extractor);
+public sealed class ImgInfos(IEnumerable<Str> keys) {
+    const Str PlaceHolder = "????";
 
-sealed record Extractor(Str Name, Func<IExifProfile, Str?> GetExif, Func<Img, Str?> GetAttr) {
-    static readonly ImmutableArray<Extractor> All = [
+    static readonly ImmutableArray<Extractor> Extractors = [
         new("曝光时间", Exif.GetExposureTime, ImgAttr.GetExposureTime),
         new("焦距", Exif.GetFocalLength, ImgAttr.GetFocalLength),
         new("35 mm 焦距", Exif.GetFocalLength35, ImgAttr.GetFocalLength35),
@@ -27,8 +27,27 @@ sealed record Extractor(Str Name, Func<IExifProfile, Str?> GetExif, Func<Img, St
         new("软件版本", Exif.GetSoftware, ImgAttr.GetSoftware)
     ];
 
-    public static readonly ImmutableArray<Str> Names = [..All.Select(static s => s.Name)];
-    public static Extractor? Get(Str name) => All.FirstOrDefault(s => s.Name == name);
+    public static readonly ImmutableArray<Str> ExtractorNames = [
+        ..Extractors.Select(static s => s.Name)
+    ];
+
+    readonly ImmutableArray<ImgInfo> _imgInfos = [
+        ..keys.Select(static k => Extractors.FirstOrDefault(s => s.Name == k) ?? (ImgInfo)k)
+    ];
+
+    public bool IsEmpty => _imgInfos.Length == 0;
+
+    public IEnumerable<Str> Get(Img img) =>
+        img.GetExifProfile() is {} exif
+            ? _imgInfos.Select(info => info switch {
+                Extractor e => e.GetExif(exif) ?? e.GetAttr(img) ?? PlaceHolder, Str s => s
+            })
+            : _imgInfos.Select(info => info switch {
+                Extractor e => e.GetAttr(img) ?? PlaceHolder, Str s => s
+            });
+
+    union ImgInfo(Extractor, Str);
+    sealed record Extractor(Str Name, Func<IExifProfile, Str?> GetExif, Func<Img, Str?> GetAttr);
 }
 
 file static class Exif {
@@ -116,7 +135,9 @@ file static class ImgAttr {
 file static class Fmt {
     extension(f64 v) {
         public Str FmtExposureTime() =>
-            v switch { 0 => "0 s", < .37 => $"1/{1 / v:0} s", _ => $"{v:0.#} s" };
+            v switch {
+                0 => "0 s", > 0 and <= .37 => $"1/{1 / v:0} s", > .37 => $"{v:0.#} s", _ => $"{v}"
+            };
 
         public Str FmtFocalLength() => $"{v:0.##} mm";
         public Str FmtFNumber() => $"f/{v:0.##}";
@@ -132,9 +153,7 @@ file static class Fmt {
     extension(Str? s) {
         public f64? ToExposureTime() =>
             s?.Split('/', 3) switch {
-                [var num, var den, ..] when num.ToF64() is {} n && den.ToF64() is {} d and > 0 =>
-                    n / d,
-                _ => s.ToF64()
+                [var num, var den, ..] => num.ToF64() / den.ToF64() ?? s.ToF64(), _ => s.ToF64()
             };
 
         public f64? ToF64() =>

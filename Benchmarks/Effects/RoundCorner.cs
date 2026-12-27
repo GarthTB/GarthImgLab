@@ -1,136 +1,61 @@
-namespace Tests.Models;
+namespace Benchmarks.Effects;
 
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using ImageMagick;
 using ImageMagick.Drawing;
 using static ImageMagick.CompositeOperator;
 using static ImageMagick.MagickColors;
-using static Math;
-using Sample = (int X, int Y, bool IsCorner);
 
-public static class RoundCornerCore {
-    const int W = 80, H = 60;
-    const f64 D = 1.3; // 邻域样本距离（避开抗锯齿）
-    static readonly Str[] CornerHexes = ["#26AF", "#26AA", "#26A5"]; // α=0 绕过
-    static readonly f64[] Radii = [.25 * Min(W, H), .5 * Min(W, H)]; // r=0 绕过
-    static readonly Random Rand = new(42);
+public class RoundCorner {
+    readonly Random _rand = new(42);
+    [Params(3, 4)] public int Ch;
+    [Params("#26AF", "#26A8")] public Str CornerHex = null!;
+    [Params(256, 4096)] public u32 H;
+    [Params(.25, .5)] public f64 RRatio;
+    [Params(256, 4096)] public u32 W;
 
-    static readonly (u16[] Rgb, u16[] Rgba) Data = GenData();
+    MagickColor _c = null!;
+    u16[] _data = null!;
+    f64 _r;
+    PixelReadSettings _settings = null!;
 
-    [Fact] public static void MaskOver() => Check(Impls.MaskOver, true);
-    [Fact] public static void MaskTexture() => Check(Impls.MaskTexture, true);
-    [Fact] public static void MaskBlend() => Check(Impls.MaskBlend, true);
-    [Fact] public static void MaskDraw() => Check(Impls.MaskDraw, true);
-    [Fact] public static void MaskColorize() => Check(Impls.MaskColorize, false); // Percentage 舍入
-    [Fact] public static void MaskEvaluate() => Check(Impls.MaskEvaluate, true);
-    [Fact] public static void CornersCopyA() => Check(Impls.CornersCopyA, false); // 除法误差
-    [Fact] public static void CornersEvaluate() => Check(Impls.CornersEvaluate, true);
-    [Fact] public static void CornersDstIn() => Check(Impls.CornersDstIn, true);
-    [Fact] public static void CornersDstOut() => Check(Impls.CornersDstOut, true);
-    [Fact] public static void CornersAFromAImg() => Check(Impls.CornersAFromAImg, true);
-    [Fact] public static void CornersAFromGreyImg() => Check(Impls.CornersAFromGreyImg, true);
-    [Fact] public static void CornersAFromInv() => Check(Impls.CornersAFromInv, true);
-    [Fact] public static void DrawPaths() => Check(Impls.DrawPaths, true);
-
-    static void Check(
-        Action<Img, MagickColor, f64> apply,
-        bool expected,
-        [CallerMemberName] Str name = "") {
-        List<Str> failures = [];
-
-        foreach (var hex in CornerHexes)
-        foreach (var r in Radii)
-        foreach (var (data, mapping) in new[] { (Data.Rgb, "RGB"), (Data.Rgba, "RGBA") }) {
-            using Img img = new();
-            img.ColorSpace = ColorSpace.sRGB;
-            img.ReadPixels(data, new PixelReadSettings(W, H, StorageType.Quantum, mapping));
-
-            apply(img, new(hex), r);
-
-            failures.AddRange(
-                RunCase(img, mapping == "RGBA", new(hex), GenSamples(r))
-                    .Select(s => $"{mapping} 图，色号 {hex}：\n{s}"));
+    [GlobalSetup]
+    public void Setup() {
+        _c = new(CornerHex);
+        _r = RRatio * Math.Min(W, H);
+        if (Ch == 3) {
+            _data = new u16[W * H * 3];
+            for (var i = 0; i < _data.Length; i++) _data[i] = (u16)_rand.Next(Quantum.Max + 1);
+            _settings = new(W, H, StorageType.Quantum, "RGB");
+            return;
         }
 
-        var passed = failures.Count == 0;
-        Assert.True(passed == expected, GenMsg());
-
-        Str GenMsg() =>
-            passed
-                ? $"{name}：预期不可用，实则可用\n"
-                : $"{name}：预期可用，实则不可用\n\n{Str.Join('\n', failures)}\n";
+        _data = new u16[W * H * 4];
+        for (var i = 0; i < _data.Length; i++) _data[i] = (u16)_rand.Next(Quantum.Max + 1);
+        for (var i = 3; i < _data.Length; i += 4) _data[i] = Quantum.Max;
+        _settings = new(W, H, StorageType.Quantum, "RGBA");
     }
 
-    static IEnumerable<Str> RunCase(Img img, bool hasA, MagickColor colour, Sample[] samples) {
-        var chCnt = (int)img.ChannelCount;
-        if (chCnt == 4 != hasA) {
-            yield return "执行操作后通道数有变\n";
-            yield break;
-        }
-
-        u16[] colourVal = [colour.R, colour.G, colour.B];
-        char[] chName = ['R', 'G', 'B'];
-
-        using var px = img.GetPixels();
-        foreach (var (x, y, isCorner) in samples) {
-            var i = (y * W + x) * chCnt;
-            var src = hasA
-                ? Data.Rgba[i..(i + 4)]
-                : Data.Rgb[i..(i + 3)];
-            var actual = px.GetValue(x, y)!;
-
-            var failure = CheckPx(src, actual, isCorner);
-            if (failure.Length == 0) continue;
-
-            var pos = isCorner
-                ? "角落"
-                : "中央";
-            yield return $"位于{pos}的 ({x},{y})：\n{failure}";
-        }
-
-        Str CheckPx(u16[] src, u16[] actual, bool isCorner) {
-            var msg = "";
-            for (var i = 0; i < 3; i++) {
-                var refVal = isCorner
-                    ? RefVal(src[i], colourVal[i])
-                    : src[i];
-                if (actual[i] != refVal) msg += $"{chName[i]} 期望 {refVal}，实际 {actual[i]}\n";
-            }
-            if (hasA && actual[3] != src[3]) msg += $"α 期望 {src[3]}，实际 {actual[3]}\n";
-            return msg;
-        }
-
-        u16 RefVal(u16 src, u16 corner) {
-            var t = (f64)colour.A / Quantum.Max;
-            var v = t * corner + (1 - t) * src;
-            return (u16)(v + .5);
-        }
+    u32 Run(Action<Img, MagickColor, f64> apply) {
+        using Img img = new();
+        img.ColorSpace = ColorSpace.sRGB;
+        img.ReadPixels(_data, _settings);
+        apply(img, _c, _r);
+        return img.Width;
     }
 
-    static (u16[] Rgb, u16[] Rgba) GenData() {
-        var rgb = new u16[W * H * 3];
-        for (var i = 0; i < rgb.Length; i++) rgb[i] = (u16)Rand.Next(Quantum.Max + 1);
-
-        var rgba = new u16[W * H * 4];
-        for (var i = 0; i < rgba.Length; i++) rgba[i] = (u16)Rand.Next(Quantum.Max + 1);
-        for (var i = 3; i < rgba.Length; i += 4) rgba[i] = Quantum.Max;
-
-        return (rgb, rgba);
-    }
-
-    static Sample[] GenSamples(f64 r) {
-        var outer = (int)Round(r - (r + D) / Sqrt(2));
-        var inner = (int)Round(r + (r - D) / Sqrt(2));
-        return [
-            (0, 0, true), // 角落
-            ((int)D, (int)D, true), // 角落邻域
-            (outer, outer, true), // 弧外邻域
-            (inner, inner, false), // 弧内邻域
-            ((int)(W / 2d - D), (int)(H / 2d - D), false), // 中央邻域
-            (W / 2, H / 2, false) // 中央
-        ];
-    }
+    [Benchmark(Baseline = true)] public u32 MaskOver() => Run(Impls.MaskOver);
+    [Benchmark] public u32 MaskTexture() => Run(Impls.MaskTexture);
+    [Benchmark] public u32 MaskBlend() => Run(Impls.MaskBlend);
+    [Benchmark] public u32 MaskDraw() => Run(Impls.MaskDraw);
+    [Benchmark] public u32 MaskEvaluate() => Run(Impls.MaskEvaluate);
+    [Benchmark] public u32 CornersEvaluate() => Run(Impls.CornersEvaluate);
+    [Benchmark] public u32 CornersDstIn() => Run(Impls.CornersDstIn);
+    [Benchmark] public u32 CornersDstOut() => Run(Impls.CornersDstOut);
+    [Benchmark] public u32 CornersAFromAImg() => Run(Impls.CornersAFromAImg);
+    [Benchmark] public u32 CornersAFromGreyImg() => Run(Impls.CornersAFromGreyImg);
+    [Benchmark] public u32 CornersAFromInv() => Run(Impls.CornersAFromInv);
+    [Benchmark] public u32 DrawPaths() => Run(Impls.DrawPaths);
 }
 
 file static class Impls {
@@ -191,18 +116,6 @@ file static class Impls {
         }
     }
 
-    public static void MaskColorize(Img img, MagickColor c, f64 r) {
-        u32 w = img.Width, h = img.Height;
-
-        using Img mask = new(Black, w, h);
-        new Drawables().FillColor(White).RoundRectangle(0, 0, w - 1, h - 1, r, r).Draw(mask);
-
-        try {
-            img.SetWriteMask(mask); // 四角可写，中央不可写
-            img.Colorize(c, new(100d * c.A / Quantum.Max));
-        } finally { img.RemoveWriteMask(); }
-    }
-
     public static void MaskEvaluate(Img img, MagickColor c, f64 r) {
         u32 w = img.Width, h = img.Height;
 
@@ -216,21 +129,6 @@ file static class Impls {
             img.Evaluate(Channels.Green, EvaluateOperator.Set, c.G);
             img.Evaluate(Channels.Blue, EvaluateOperator.Set, c.B);
         } finally { img.RemoveWriteMask(); }
-    }
-
-    public static void CornersCopyA(Img img, MagickColor c, f64 r) {
-        u32 w = img.Width, h = img.Height;
-
-        using Img mask = new(White, w, h);
-        new Drawables().FillColor(Black).RoundRectangle(0, 0, w - 1, h - 1, r, r).Draw(mask);
-
-        using Img corners = new(c, w, h);
-        corners.SetWriteMask(mask); // 中央可写，四角不可写
-        using (Img none = new(None, w, h)) corners.Composite(none, CopyAlpha); // 中央变透明，只剩四角
-        corners.RemoveWriteMask();
-        corners.Alpha(AlphaAction.Disassociate); // 去除预乘
-
-        img.Composite(corners, Over);
     }
 
     public static void CornersEvaluate(Img img, MagickColor c, f64 r) {

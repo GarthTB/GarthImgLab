@@ -1,4 +1,4 @@
 ﻿using BenchmarkDotNet.Running;
-using Benchmarks.Models;
+using Benchmarks.Effects;
 
 BenchmarkRunner.Run<RoundCorner>();
