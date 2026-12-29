@@ -81,13 +81,13 @@ file static class Jzazbz {
     }
 
     static f64 Pq(f64 v) {
-        var vn = Pow(v / 10000, N);
+        var vn = Pow(v / 1e4, N);
         return Pow((C1 + C2 * vn) / (1 + C3 * vn), P);
     }
 
     static f64 InvPq(f64 v) {
         var vp = Pow(v, 1 / P);
-        return 10000 * Pow(Max(vp - C1, 0) / (C2 - C3 * vp), 1 / N);
+        return 1e4 * Pow(Max(vp - C1, 0) / (C2 - C3 * vp), 1 / N);
     }
 
     static Mat AdaptMat() {

@@ -212,7 +212,7 @@ file static class Impls {
             .Draw(corners); // 中央不透明，四角 α 反相
         corners.Negate(Channels.Alpha); // 中央透明，四角 α 还原
 
-        if (notA == 0) corners.Colorize(c, new(100)); // α=0 时 RGB 被置零，重新上色
+        if (notA < 1) corners.Colorize(c, new(100)); // α=0 时 RGB 被置零，重新上色
 
         img.Composite(corners, Over);
     }

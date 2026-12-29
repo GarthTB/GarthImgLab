@@ -35,8 +35,6 @@ public sealed class ImgInfos(IEnumerable<Str> keys) {
         ..keys.Select(static k => Extractors.FirstOrDefault(s => s.Name == k) ?? (ImgInfo)k)
     ];
 
-    public bool IsEmpty => _imgInfos.Length == 0;
-
     public IEnumerable<Str> Get(Img img) =>
         img.GetExifProfile() is {} exif
             ? _imgInfos.Select(info => info switch {

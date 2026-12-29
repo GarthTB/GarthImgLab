@@ -53,7 +53,7 @@ public static class RoundCornerCore {
                     .Select(s => $"{mapping} 图，色号 {hex}：\n{s}"));
         }
 
-        var passed = failures.Count == 0;
+        var passed = failures.Count < 1;
         Assert.True(passed == expected, GenMsg());
 
         Str GenMsg() =>
@@ -81,7 +81,7 @@ public static class RoundCornerCore {
             var actual = px.GetValue(x, y)!;
 
             var failure = CheckPx(src, actual, isCorner);
-            if (failure.Length == 0) continue;
+            if (failure.Length < 1) continue;
 
             var pos = isCorner
                 ? "角落"
@@ -314,7 +314,7 @@ file static class Impls {
             .Draw(corners); // 中央不透明，四角 α 反相
         corners.Negate(Channels.Alpha); // 中央透明，四角 α 还原
 
-        if (notA == 0) corners.Colorize(c, new(100)); // α=0 时 RGB 被置零，重新上色
+        if (notA < 1) corners.Colorize(c, new(100)); // α=0 时 RGB 被置零，重新上色
 
         img.Composite(corners, Over);
     }

@@ -57,8 +57,6 @@ sealed record Saturation: PxEffect {
         Amount = amount;
         Hard = hard;
         Mask = mask;
-        IsNoOp = amount == 0;
-        IsValid = amount is >= -1 and <= 1;
 
         f64 LinGain(f64 c) => k * c;
         f64 PowGain(f64 c) => Pow(c, exp);
@@ -74,8 +72,8 @@ sealed record Saturation: PxEffect {
     public f64 Amount { get; }
     public bool Hard { get; }
     public bool Mask { get; }
-    public override bool IsNoOp { get; }
-    public override bool IsValid { get; }
+    public override bool IsNoOp => Amount == 0;
+    public override bool IsValid => Amount is >= -1 and <= 1;
     public override Tri Apply(Tri rgb) => _apply(rgb);
 
     static f64 GetMask(Tri rgb) {

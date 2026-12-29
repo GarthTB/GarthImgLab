@@ -59,7 +59,7 @@ public static class SRgbRoundTrip {
             });
 
         var ratio = (f64)badCnt / total;
-        Assert.True(nanCnt == 0 && peak.Max <= Peak && ratio <= Ratio, GenMsg());
+        Assert.True(nanCnt < 1 && peak.Max <= Peak && ratio <= Ratio, GenMsg());
 
         Str GenMsg() {
             var ((r0, g0, b0), (r1, g1, b1), max) = peak;
